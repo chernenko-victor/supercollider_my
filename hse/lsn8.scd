@@ -6,9 +6,15 @@
 
 (
 // Загружаем семпл в специальную область памяти - буфер (Buffer). Это одномерный массив чисел, индексы начинаются с 0/
-~buf1 = Buffer.read(s, "D:/audio/samples/pf/04-mic2-231205_1439.wav"); // Путь к файлу надо заменить
+// ~buf1 = Buffer.read(s, "D:/audio/samples/pf/04-mic2-231205_1439.wav"); // Путь к файлу надо заменить
+
+~buf1 = Buffer.read(s, "C:/tmp/04-mic2-231205_1439.wav"); // Путь к файлу надо заменить
+
 ~buf1.numChannels; //показывает кол-во каналов
 // ~buf1.play;
+
+~buf1_1 = Buffer.read(s, "D:/audio/samples/pf/05-rec line 2-231130_1232.wav");
+
 
 ~buf2_chnl1 = Buffer.readChannel(s, "D:/audio/music/chernenko/lyra8_230426_2.wav", channels: [0]);
 ~buf2_chnl1.numChannels;
@@ -28,7 +34,7 @@
 
 ~buf1.play;
 ~buf5_rock_breakbeat.play;
-
+~buf2_chnl1.play;
 
 ///////////////////////////////////////////
 //         Подготовка к работе
@@ -66,6 +72,7 @@ SynthDef(\player__proto, {
 }).add;
 )
 
+Pbind().play;
 
 ~player1 = Synth(\player__proto, [\buf, ~buf1, \out_bus, ~master_send, \rate, 0.5]);
 ~player1.set(\rate, -1);
@@ -75,6 +82,30 @@ SynthDef(\player__proto, {
 ~player2 = Synth(\player__proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send, \rate, -1, \loop, 1]);
 ~player2.set(\rate, -0.3);
 ~player2.free;
+
+
+
+
+(
+SynthDef(\player_start_pos__proto, {
+	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, rate = 1.0, loop = 0;
+	var out;
+	out = PlayBuf.ar(
+		2,
+		bufnum: buf,
+		rate: rate * BufRateScale.kr(buf),
+		// trigger: 1.0,
+		startPos: 0.0,
+		// startPos: start_ratio * BufFrames.kr(bufnum),
+		loop: loop,
+		doneAction: 2
+	);
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+)
 
 
 // BufRd - свободное управление скоростью и направлением воспроизведения
