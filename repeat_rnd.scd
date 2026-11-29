@@ -1,4 +1,9 @@
+// ====================================================
+//
 // повторение с накоплением "усталости"
+//
+// ====================================================
+
 (
 var candidates = [0, 2, 4, 7, 9];
 var current = candidates.choose;
@@ -25,7 +30,12 @@ Pbind(
 )
 
 
+// ====================================================
+//
 // то же с весами
+//
+// ====================================================
+
 (
 var candidates = [0,   2,   4,   7,   9];
 // Базовые веса для каждого кандидата (например, 0 и 7 выпадают чаще)
@@ -67,7 +77,13 @@ Pbind(
 ).play;
 )
 
+
+// ====================================================
+//
 // инкапсуляция
+//
+// ====================================================
+
 (
 ~makeRepeatRndPattern = { |candidates, weights, baseKeepProb = 0.85, decay = 0.55|
     Prout({
@@ -118,8 +134,11 @@ Ppar([
 )
 
 
-
+// ====================================================
+//
 // то же с Марковской цепью
+//
+// ====================================================
 
 (
 // Кандидаты (индексы: 0, 1, 2, 3, 4)
@@ -176,7 +195,12 @@ Pbind(
 ).play;
 )
 
+
+// ====================================================
+//
 // То же в pattern-стиле
+//
+// ====================================================
 
 (
 ~makeMarkovRepeatPattern = { |candidates, transitionMatrix, baseKeepProb = 0.85, decay = 0.55|
@@ -236,25 +260,27 @@ Pbind(
 )
 
 
+// ====================================================
+//
 // то же С индивидуальными показателями затухания
+//
+// ====================================================
 
 (
 // Кандидаты (индексы: 0, 1, 2, 3, 4)
-var candidates =;
+var candidates = [0, 2, 4, 7, 9];
 
-// 1. Индивидуальные параметры затухания для каждой ноты:
-// Нота 0 (Тоника): высокая базовая вероятность и медленное затухание (будет залипать дольше всех)
-// Нота 9 (Вводный тон / неустойчивая): низкая вероятность удержания, быстрое затухание (сменится почти сразу)
+// 1. Индивидуальные параметры затухания для каждой ноты
 var baseKeepProbs = [0.95, 0.80, 0.85, 0.90, 0.50];
 var decays        = [0.85, 0.55, 0.60, 0.75, 0.30];
 
-// 2. Матрица переходов (размер 5х5). Каждая строка — веса для перехода из ТЕКУЩЕЙ ноты.
+// 2. Матрица переходов (размер 5х5)
 var transitionMatrix = [
-    [0.0, 0.4, 0.1, 0.5, 0.0], // Из 0 чаще всего идем в 2 или 7
-    [0.2, 0.0, 0.6, 0.0, 0.2], // Из 2 чаще всего идем в 4
-    [0.1, 0.1, 0.0, 0.1, 0.7], // Из 4 чаще всего идем в 9
-    [0.8, 0.0, 0.1, 0.0, 0.1], // Из 7 чаще всего возвращаемся в 0
-    [0.3, 0.1, 0.3, 0.3, 0.0]  // Из 9 вероятности распределены почти поровну
+    [0.0, 0.4, 0.1, 0.5, 0.0],
+    [0.2, 0.0, 0.6, 0.0, 0.2],
+    [0.1, 0.1, 0.0, 0.1, 0.7],
+    [0.8, 0.0, 0.1, 0.0, 0.1],
+    [0.3, 0.1, 0.3, 0.3, 0.0]
 ];
 
 // Стартовое состояние
@@ -278,10 +304,14 @@ var nextVal = {
         var currentWeights = transitionMatrix[currentIdx];
         var availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
         var filteredWeights = currentWeights[availableIndices];
-        var chosenIdxInFiltered = filteredWeights.normalizeSum.wchoose;
 
-        // Обновляем состояние
-        currentIdx = availableIndices[chosenIdxInFiltered];
+        // Защита от деления на ноль (NaN)
+        if (filteredWeights.sum == 0) {
+            filteredWeights = Array.fill(filteredWeights.size, { 1 });
+        };
+
+        // ИСПРАВЛЕНО: выбираем напрямую из доступных глобальных индексов
+        currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
         current = candidates[currentIdx];
 
         // Сбрасываем счетчик повторов для новой ноты
@@ -296,6 +326,71 @@ Pbind(
     \dur, 0.2
 ).play;
 )
+
+// То же в pattern-стиле
+
+(
+~makeMarkovAdvancedPattern = { |candidates, transitionMatrix, baseKeepProbs, decays|
+    Prout({
+        var currentIdx = (0..(candidates.size - 1)).choose;
+        var repeats = 0;
+        var currentBaseKeepProb, currentDecay, keepProb;
+        var currentWeights, availableIndices, filteredWeights;
+
+        loop {
+            // 1. Возвращаем текущую ноту в Pbind
+            candidates[currentIdx].yield;
+
+            // 2. Извлекаем индивидуальные параметры удержания для текущей ноты
+            currentBaseKeepProb = baseKeepProbs[currentIdx];
+            currentDecay = decays[currentIdx];
+
+            // 3. Считаем вероятность остаться на этой же ноте
+            keepProb = currentBaseKeepProb * (currentDecay ** repeats);
+
+            if (keepProb.coin) {
+                // Удерживаем ноту, увеличиваем счетчик итераций
+                repeats = repeats + 1;
+            } {
+                // Выбираем следующую марковскую ноту
+                currentWeights = transitionMatrix[currentIdx];
+                availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
+                filteredWeights = currentWeights[availableIndices];
+
+                if (filteredWeights.sum == 0) {
+                    filteredWeights = Array.fill(filteredWeights.size, { 1 });
+                };
+
+                // Взвешенный случайный выбор глобального индекса
+                currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
+                repeats = 0;
+            };
+        }
+    });
+};
+)
+
+(
+// --- Исходные данные ---
+~candidates = [0, 2, 4, 7, 9];
+~matrix = [
+    [0.0, 0.4, 0.1, 0.5, 0.0],
+    [0.2, 0.0, 0.6, 0.0, 0.2],
+    [0.1, 0.1, 0.0, 0.1, 0.7],
+    [0.8, 0.0, 0.1, 0.0, 0.1],
+    [0.3, 0.1, 0.3, 0.3, 0.0]
+];
+~probs  = [0.95, 0.80, 0.85, 0.90, 0.50];
+~decays = [0.85, 0.55, 0.60, 0.75, 0.30];
+
+// --- Воспроизведение паттерна ---
+Pbind(
+    \scale, Scale.minor,
+    \degree, ~makeMarkovAdvancedPattern.(~candidates, ~matrix, ~probs, ~decays),
+    \dur, 0.2
+).play;
+)
+
 
 
 // Синхронизация ритма с высотой тона
