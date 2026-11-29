@@ -100,14 +100,20 @@
 // просто собрал функцию где быстрых и медленных много, а середины мало
 (
 ~three_regions = {
+	arg regions_weigth = [10, 3, 8];
 	// var rand = [1,2,3].wchoose([8, 3, 20].normalizeSum);
-	var rand = [1,2,3].wchoose([10, 3, 8].normalizeSum);
+	var rand = [1,2,3].wchoose(regions_weigth.normalizeSum);
 	case
 	{rand == 1} {(1..10).choose / 50}
 	{rand == 2} {(1..10).choose / 10}
-	{(2..7).choose * 1.5};
+	{(3..12).choose * 1.5};
 };
 )
+
+// [1, 2, 3, 4, 6, 8, 12, 16] / 50
+
+~three_regions_arr = {~three_regions.()}.dup(10);
+~three_regions_arr = {~three_regions.([10, 2, 5])}.dup(10);
 
 ~three_regions_arr = {~three_regions.()}.dup(1000);
 ~three_regions_arr.histo.plot;

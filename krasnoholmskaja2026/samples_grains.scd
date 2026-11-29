@@ -1,111 +1,23 @@
-===============================================
-
-семплы (sampling)
-
-===============================================
-
-(
-// Загружаем семпл в специальную область памяти - буфер (Buffer). Это одномерный массив чисел, индексы начинаются с 0/
-~buf1 = Buffer.read(s, "D:/audio/samples/pf/04-mic2-231205_1439.wav"); // Путь к файлу надо заменить
-~buf1.numChannels; //показывает кол-во каналов
-// ~buf1.play;
-
-~buf2_chnl1 = Buffer.readChannel(s, "D:/audio/music/chernenko/lyra8_230426_2.wav", channels: [0]);
-~buf2_chnl1.numChannels;
-// ~buf2_chnl1.play;
-
-~buf3_chnl1 = Buffer.readChannel(s, "D:/audio/samples/vocal/numbers.wav", channels: [0]);
-~buf3_chnl1.numChannels;
-// ~buf3_chnl1.play;
-
-
-~buf4_glitch_loops = Buffer.read(s, "C:/home/Admin/audio/44446__looplicator__glitch-loops-102025/830048__looplicator__128-bpm-industrial-glitch-loop-15441-wav.wav");
-~buf4_glitch_loops.numChannels;
-
-~buf5_rock_breakbeat = Buffer.read(s, "D:/audio/samples/perc/570888__kaypira_fp__drum-loop-120bpm-rock-breakbeat.wav");
-)
-
-
-~buf1.play;
-~buf5_rock_breakbeat.play;
-
-
-///////////////////////////////////////////
-//         Подготовка к работе
-///////////////////////////////////////////
-
-// Надо запустить код из lib/fx.scd
-// lib/sample.scd
-
-// Включаем финальную обработку
-(
-~master = Synth(\master_proto, [\in_bus, ~master_send]);
-)
-
-
-////////////////////////////////////
-(
-SynthDef(\player__proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, rate = 1.0, loop = 0;
-	var out;
-	out = PlayBuf.ar(
-		2,
-		bufnum: buf,
-		rate: rate * BufRateScale.kr(buf),
-		/*
-		trigger: 1.0,
-		startPos: 0.0,
-		*/
-		loop: loop,
-		doneAction: 2
-	);
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-}).add;
-)
-
-
-~player1 = Synth(\player__proto, [\buf, ~buf1, \out_bus, ~master_send, \rate, 0.5]);
-~player1.set(\rate, -1);
-~player1.free;
-
-
-~player2 = Synth(\player__proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send, \rate, -1, \loop, 1]);
-~player2.set(\rate, -0.3);
-~player2.free;
-
-
-
-/*
-(
-SynthDef(\player_start_pos__proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, rate = 1.0, loop = 0;
-	var out;
-	out = PlayBuf.ar(
-		2,
-		bufnum: buf,
-		rate: rate * BufRateScale.kr(buf),
-		// trigger: 1.0,
-		startPos: 0.0,
-		// startPos: start_ratio * BufFrames.kr(bufnum),
-		loop: loop,
-		doneAction: 2
-	);
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-}).add;
-)
-*/
+// include hse/lsn8.scd
+// include u_distr_rnd.csd
 
 (
 SynthDef(\player_start_pos__proto, {
 	// Добавили gate для управления из Pbind, и startPos
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, rate = 1.0, loop = 0, gate = 1, startPos = 0, start_ratio = 0;
+	arg
+	  buf = 0,
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  rate = 1.0,
+	  loop = 0,
+	  gate = 1,
+	  // startPos = 0,
+	  start_ratio = 0
+	;
 	var out, env;
+
+	// !!!
+	// без огибающей в паттерне семпл будет играть непрерывно
 
 	// Огибающая Attack-Sustain-Release.
 	// При gate=0 она плавно закроется за 0.01 сек (без щелчка) и уничтожит синт (doneAction: 2)
@@ -115,7 +27,9 @@ SynthDef(\player_start_pos__proto, {
 		2,
 		bufnum: buf,
 		rate: rate * BufRateScale.kr(buf),
-		// startPos: startPos, // Теперь позиция кастомизируется
+
+		// startPos: startPos, // абсолютное значение во фреймах
+
 		startPos: start_ratio * BufFrames.kr(buf)
 		loop: loop
 	);
@@ -127,59 +41,32 @@ SynthDef(\player_start_pos__proto, {
 }).add;
 )
 
-
-
-/*
 (
-~player_start_pos = Synth(\player_start_pos__proto, [
-	\buf, ~buf5_rock_breakbeat,
-	// \out_bus, ~master_send,
-	\rate, -1,
-	\loop, 1
-]);
-)
-~player_start_pos.set(\rate, -0.3);
-~player_start_pos.free;
+~buf_artobjekt1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav");
 
 
-(
-Pbindef(
-	\player_start_pos__seq1,
-).clear;
+~buf_artobjekt6 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_006.wav");
+
+~buf_artobjekt2_1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_001.wav");
+
+~buf_anna = Buffer.read(s, "D:/audio/samples/vocal/3anna_livia__germogen__freettscom.mp3");
+
+~buf_market = Buffer.read(s, "D:/audio/samples/field/333650__susiq12__street_market_3.aiff");
+
+
+~buf_zavtrak = Buffer.read(s, "D:/audio/samples/field/zavtrak_STE-003.wav");
 
 )
 
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\instrument, \player_start_pos__proto,
-	\buf, ~buf5_rock_breakbeat,
-	// \rate, -1,
-	// \loop, 1,
-	\dur, 2,
-	\legato, 0.05,
-).play;
-)
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\dur, 5,
-	\buf, ~buf1,
-);
-)
-*/
-
+~buf_artobjekt1.play;
 
 (
 Pbindef(\player_start_pos__seq1).clear;
-)
 
-(
 Pbindef(
 	\player_start_pos__seq1,
 	\instrument, \player_start_pos__proto,
-	\buf, ~buf5_rock_breakbeat,
+	\buf, ~buf_artobjekt1,
 	\dur, 2,
 	\legato, 0.05, // Теперь синт будет звучать ровно 0.1 секунды (2 * 0.05)
 
@@ -190,28 +77,7 @@ Pbindef(
 )
 
 
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf3_chnl1,
-	\legato, 2,
-)
-)
-
-
-~buf_artobjekt1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav");
-
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf_artobjekt1,
-	\legato, 0.1,
-)
-)
-
-
-// все равное мало гранулятора
+// мало гранулятора
 // а длинные очень часто
 // как еще  раздвинуть  и выдавать длинные серии ????
 (
@@ -221,7 +87,7 @@ Pbindef(
 		Pfunc({
 			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
 			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.()
+			~three_regions.([10, 2, 5])
 		}),
 		{ 0.5.coin }
 	),
@@ -233,7 +99,94 @@ Pbindef(
 )
 )
 
+
+(
+Pbindef(
+	\player_start_pos__seq1,
+	\dur, StreamClutch(
+		Pfunc({
+			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
+			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
+			~three_regions.([20, 1, 4])
+		}),
+		{ 0.5.coin }
+	).trace,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos__seq1,
+	\buf, ~buf_artobjekt6,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos__seq1,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos__seq1,
+	\buf, ~buf_anna,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos__seq1,
+	\buf, ~buf_artobjekt1,
+)
+)
+
+
+
+(
+Pbindef(\player_start_pos__seq2).clear;
+
+Pbindef(
+	\player_start_pos__seq2,
+	\instrument, \player_start_pos__proto,
+	\buf, ~buf_market,
+	\dur, StreamClutch(
+		Pfunc({
+			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
+			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
+			~three_regions.([10, 2, 5])
+		}),
+		{ 0.5.coin }
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+	\start_ratio, Prand((0, 0.1..1.0), inf),
+).play;
+)
+
+
+(
+Pbindef(
+	\player_start_pos__seq2,
+	\buf, ~buf_zavtrak,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos__seq2,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+
+
 Pbindef(\player_start_pos__seq1).stop;
+Pbindef(\player_start_pos__seq2).stop;
 
 
 /*
