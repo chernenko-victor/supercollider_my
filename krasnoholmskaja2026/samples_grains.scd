@@ -1,5 +1,6 @@
 // include hse/lsn8.scd
 // include u_distr_rnd.csd
+// include repeat_rnd.csd
 
 (
 SynthDef(\player_start_pos__proto, {
@@ -187,6 +188,73 @@ Pbindef(
 
 Pbindef(\player_start_pos__seq1).stop;
 Pbindef(\player_start_pos__seq2).stop;
+
+
+
+///////////////////////////  /////////==// /=   /==/=/=/==
+//
+//          repeat_rnd
+//
+//
+
+
+
+(
+Pbindef(\grain_repeat_pntr__seq).clear;
+
+Pbindef(
+	\grain_repeat_pntr__seq,
+    \scale, Scale.minor,
+    \degree, ~makeRepeatRndPattern.(
+		[0,   2,   4,   7,   9],
+		[0.4, 0.1, 0.1, 0.3, 0.1]
+	),
+
+	\instrument, \player_start_pos__proto,
+	\buf, ~buf_market,
+    \dur, ~makeRepeatRndPattern.(
+		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
+		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+	\start_ratio, Prand((0, 0.1..1.0), inf),
+).play;
+)
+
+(
+Pbindef(
+	\grain_repeat_pntr__seq,
+	\buf, ~buf_artobjekt6,
+)
+)
+
+(
+Pbindef(
+	\grain_repeat_pntr__seq,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+(
+Pbindef(
+	\grain_repeat_pntr__seq,
+	\buf, ~buf_anna,
+)
+)
+
+(
+Pbindef(
+	\grain_repeat_pntr__seq,
+	\buf, ~buf_artobjekt1,
+)
+)
+
+
+Pbindef(\grain_repeat_pntr__seq).stop;
 
 
 /*

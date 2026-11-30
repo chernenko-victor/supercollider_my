@@ -80,7 +80,7 @@ Pbind(
 
 // ====================================================
 //
-// инкапсуляция
+// с весами, инкапсуляция in pattern
 //
 // ====================================================
 
@@ -123,6 +123,31 @@ Pbind(
     \dur, 0.2
 ).play;
 )
+
+
+(
+Pbindef(\repeat_pntr__seq).clear;
+
+Pbindef(
+	\repeat_pntr__seq,
+    \scale, Scale.minor,
+    \degree, ~makeRepeatRndPattern.(
+		[0,   2,   4,   7,   9],
+		[0.4, 0.1, 0.1, 0.3, 0.1]
+	),
+    \dur, ~makeRepeatRndPattern.(
+		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
+		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+).play;
+)
+
+Pbindef(\repeat_pntr__seq).stop;
 
 // два голоса
 
