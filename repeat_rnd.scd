@@ -392,23 +392,23 @@ Pbind(
 )
 
 
-
+// ====================================================
+//
 // Синхронизация ритма с высотой тона
+//
+// ====================================================
 
 (
 // Кандидаты (индексы: 0, 1, 2, 3, 4)
-var candidates =;
+var candidates = [0, 2, 4, 7, 9];
 
-// 1. Индивидуальные параметры удержания ноты
+// Базовые длительности для каждой ноты (синхронизация ритма и тона)
+// Например: тоника 0 звучит долго (0.8), а неустойчивая 9 — очень быстро (0.1)
+var durs          = [0.8, 0.4, 0.4, 0.6, 0.1];
+
 var baseKeepProbs = [0.95, 0.80, 0.85, 0.90, 0.50];
 var decays        = [0.85, 0.55, 0.60, 0.75, 0.30];
 
-// 2. Индивидуальные длительности для каждой ноты (в секундах/долях):
-// Нота 0 (Тоника) и 7 (Квинта) звучат дольше (четвертные — 0.4)
-// Ноты 2, 4, 9 — короткие проходящие (восьмые и шестнадцатые — 0.2 и 0.1)
-var durs          = [0.4, 0.2, 0.2, 0.4, 0.1];
-
-// 3. Матрица переходов
 var transitionMatrix = [
     [0.0, 0.4, 0.1, 0.5, 0.0],
     [0.2, 0.0, 0.6, 0.0, 0.2],
@@ -422,10 +422,13 @@ var currentIdx = (0..(candidates.size - 1)).choose;
 var current    = candidates[currentIdx];
 var repeats    = 0;
 
-var nextEvent = {
+var nextVal = {
     var currentBaseKeepProb = baseKeepProbs[currentIdx];
     var currentDecay        = decays[currentIdx];
     var keepProb            = currentBaseKeepProb * (currentDecay ** repeats);
+
+    // Переменная для хранения текущей длительности
+    var currentDur = durs[currentIdx];
 
     if (keepProb.coin) {
         repeats = repeats + 1;
@@ -433,20 +436,33 @@ var nextEvent = {
         var currentWeights = transitionMatrix[currentIdx];
         var availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
         var filteredWeights = currentWeights[availableIndices];
-        var chosenIdxInFiltered = filteredWeights.normalizeSum.wchoose;
 
-        currentIdx = availableIndices[chosenIdxInFiltered];
+        if (filteredWeights.sum == 0) {
+            filteredWeights = Array.fill(filteredWeights.size, { 1 });
+        };
+
+        // ИСПРАВЛЕНО: Правильный вызов wchoose
+        currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
         current = candidates[currentIdx];
         repeats = 0;
     };
 
-    // Возвращаем событие с жестко связанными высотой тона и длительностью
-    (
-        degree: current,
-        dur: durs[currentIdx]
-    );
+    // Возвращаем Event (событие) с синхронизированными параметрами
+    (degree: current, dur: currentDur);
 };
 
+// Используем Pchain (<>) чтобы внедрить сгенерированное событие в поток Pbind
+Pchain(
+    Pbind(
+		\scale, Scale.minor,
+		\sustain, Pkey(\dur) * 0.9,
+	),
+    Pfunc(nextVal)
+).play;
+)
+
+
+/*
 // Используем Pchain (<>), чтобы внедрить сгенерированные пары (degree, dur) в Pbind
 p = (
     Pbind(
@@ -454,43 +470,144 @@ p = (
         \sustain, Pkey(\dur) * 0.9 // Длина звука подстраивается под длительность ноты
     ) <> Pfunc(nextEvent)
 ).play;
-)
+
 
 // Остановить воспроизведение:
 p.stop;
+*/
+
+
+// ====================================================
+//
+// Синхронизация ритма с высотой тона Pattern-style
+//
+// ====================================================
+
+(
+~makeMarkovRhythmPattern = { |candidates, transitionMatrix, baseKeepProbs, decays, durs|
+    Prout({
+        var currentIdx = (0..(candidates.size - 1)).choose;
+        var repeats = 0;
+        var currentBaseKeepProb, currentDecay, keepProb;
+        var currentWeights, availableIndices, filteredWeights;
+
+        loop {
+            // ИСПРАВЛЕНО/УЛУЧШЕНО: генерируем и отдаем сразу целое событие (Event)
+            (
+                degree: candidates[currentIdx],
+                dur: durs[currentIdx]
+            ).yield;
+
+            // Вычисления для следующего шага
+            currentBaseKeepProb = baseKeepProbs[currentIdx];
+            currentDecay = decays[currentIdx];
+            keepProb = currentBaseKeepProb * (currentDecay ** repeats);
+
+            if (keepProb.coin) {
+                repeats = repeats + 1;
+            } {
+                currentWeights = transitionMatrix[currentIdx];
+                availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
+                filteredWeights = currentWeights[availableIndices];
+
+                if (filteredWeights.sum == 0) {
+                    filteredWeights = Array.fill(filteredWeights.size, { 1 });
+                };
+
+                currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
+                repeats = 0;
+            };
+        }
+    });
+};
+)
+
+(
+// --- Данные ---
+~candidates = [0, 2, 4, 7, 9];
+~matrix = [
+    [0.0, 0.4, 0.1, 0.5, 0.0],
+    [0.2, 0.0, 0.6, 0.0, 0.2],
+    [0.1, 0.1, 0.0, 0.1, 0.7],
+    [0.8, 0.0, 0.1, 0.0, 0.1],
+    [0.3, 0.1, 0.3, 0.3, 0.0]
+];
+~probs  = [0.95, 0.80, 0.85, 0.90, 0.50];
+~decays = [0.85, 0.55, 0.60, 0.75, 0.30];
+~durs   = [0.8, 0.4, 0.4, 0.6, 0.1]; // Синхронный ритм
+
+// --- Запуск ---
+// Обратите внимание: Pbind теперь не содержит \degree и \dur,
+// так как они приходят «пакетом» из нашего марковского паттерна.
+Pchain(
+    Pbind(\scale, Scale.minor, \amp, 0.2),
+    ~makeMarkovRhythmPattern.(
+		~candidates,
+		~matrix,
+		~probs,
+		~decays,
+		~durs
+	)
+).play;
+)
 
 
 // взвешенный ритм для каждой ноты
 
 (
-// Кандидаты (индексы: 0, 1, 2, 3, 4)
-var candidates =;
+~makeMarkovPolyrhythmPattern = { |candidates, transitionMatrix, baseKeepProbs, decays, rhythmMenu|
+    Prout({
+        var currentIdx = (0..(candidates.size - 1)).choose;
+        var repeats = 0;
+        var currentBaseKeepProb, currentDecay, keepProb;
+        var currentWeights, availableIndices, filteredWeights;
+        var currentRhythmMenu, chosenDur;
 
-// 1. Индивидуальные параметры удержания ноты
-var baseKeepProbs = [0.95, 0.80, 0.85, 0.90, 0.50];
-var decays        = [0.85, 0.55, 0.60, 0.75, 0.30];
+        loop {
+            // 1. Извлекаем ритмическое «меню» для текущей ноты
+            currentRhythmMenu = rhythmMenu[currentIdx];
 
-// 2. Взвешенные списки длительностей для каждой ноты:
-// Каждый элемент — это словарь с массивом доступных длительностей (\values) и их весами (\weights)
-var rhythmMenu = [
-    // Нота 0 (Тоника): предпочитает долгие или средние длительности
-    (values: [0.4, 0.8, 0.2], weights: [0.5, 0.4, 0.1]),
+            // 2. Делаем взвешенный выбор длительности из этого меню
+            // ИСПРАВЛЕНО: wchoose вызывается у массива значений (\values), веса передаются внутрь
+            chosenDur = currentRhythmMenu[\values].wchoose(currentRhythmMenu[\weights].normalizeSum);
 
-    // Нота 2: в основном быстрая, изредка средняя
-    (values: [0.2, 0.1, 0.4], weights: [0.6, 0.3, 0.1]),
+            // 3. Отдаем событие во внешний поток
+            (
+                degree: candidates[currentIdx],
+                dur: chosenDur
+            ).yield;
 
-    // Нота 4: равномерно быстрая
-    (values: [0.2, 0.1],      weights: [0.5, 0.5]),
+            // 4. Расчеты для следующего шага
+            currentBaseKeepProb = baseKeepProbs[currentIdx];
+            currentDecay = decays[currentIdx];
+            keepProb = currentBaseKeepProb * (currentDecay ** repeats);
 
-    // Нота 7 (Квинта): любит долгие остановки или пунктир
-    (values: [0.4, 0.8, 0.1], weights: [0.4, 0.5, 0.1]),
+            if (keepProb.coin) {
+                // Нота удерживается, увеличиваем счетчик
+                repeats = repeats + 1;
+            } {
+                // Переходим на новую ноту по марковской матрице
+                currentWeights = transitionMatrix[currentIdx];
+                availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
+                filteredWeights = currentWeights[availableIndices];
 
-    // Нота 9 (Неустойчивая): супер-быстрая проходящая
-    (values: [0.1, 0.05],     weights: [0.8, 0.2])
-];
+                if (filteredWeights.sum == 0) {
+                    filteredWeights = Array.fill(filteredWeights.size, { 1 });
+                };
 
-// 3. Матрица переходов
-var transitionMatrix = [
+                currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
+                repeats = 0;
+            };
+        }
+    });
+};
+)
+
+(
+// --- Исходные данные ---
+~candidates = [0, 2, 4, 7, 9];
+
+~matrix = [
     [0.0, 0.4, 0.1, 0.5, 0.0],
     [0.2, 0.0, 0.6, 0.0, 0.2],
     [0.1, 0.1, 0.0, 0.1, 0.7],
@@ -498,53 +615,28 @@ var transitionMatrix = [
     [0.3, 0.1, 0.3, 0.3, 0.0]
 ];
 
-// Стартовое состояние
-var currentIdx = (0..(candidates.size - 1)).choose;
-var current    = candidates[currentIdx];
-var repeats    = 0;
+~probs  = [0.95, 0.80, 0.85, 0.90, 0.50];
+~decays = [0.85, 0.55, 0.60, 0.75, 0.30];
 
-var nextEvent = {
-    var currentBaseKeepProb = baseKeepProbs[currentIdx];
-    var currentDecay        = decays[currentIdx];
-    var keepProb            = currentBaseKeepProb * (currentDecay ** repeats);
-    var chosenDur;
+// Двумерная структура меню ритмов (Словари со скобками () в SuperCollider по умолчанию создают Events)
+~rhythmMenu = [
+    (values: [0.4, 0.8, 0.2], weights: [0.5, 0.4, 0.1]),  // Нота 0
+    (values: [0.2, 0.1, 0.4], weights: [0.6, 0.3, 0.1]),  // Нота 2
+    (values: [0.2, 0.1],      weights: [0.5, 0.5]),       // Нота 4
+    (values: [0.4, 0.8, 0.1], weights: [0.4, 0.5, 0.1]),  // Нота 7
+    (values: [0.1, 0.05],     weights: [0.8, 0.2])        // Нота 9
+];
 
-    if (keepProb.coin) {
-        repeats = repeats + 1;
-    } {
-        var currentWeights = transitionMatrix[currentIdx];
-        var availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
-        var filteredWeights = currentWeights[availableIndices];
-        var chosenIdxInFiltered = filteredWeights.normalizeSum.wchoose;
-
-        currentIdx = availableIndices[chosenIdxInFiltered];
-        current = candidates[currentIdx];
-        repeats = 0;
-    };
-
-    // Выбираем случайную длительность на основе ритмического меню для ТЕКУЩЕЙ ноты
-    chosenDur = rhythmMenu[currentIdx][\values].wchoose(
-        rhythmMenu[currentIdx][\weights].normalizeSum
-    );
-
-    // Возвращаем событие
-    (
-        degree: current,
-        dur: chosenDur
-    );
-};
-
-// Запуск паттерна
-p = (
+// --- Запуск ---
+Pchain(
     Pbind(
         \scale, Scale.minor,
-        \sustain, Pkey(\dur) * 0.85
-    ) <> Pfunc(nextEvent)
+        \amp, 0.2,
+        \legato, 0.8 // Управляет артикуляцией (длительностью звучания синта внутри \dur)
+    ),
+    ~makeMarkovPolyrhythmPattern.(~candidates, ~matrix, ~probs, ~decays, ~rhythmMenu)
 ).play;
 )
-
-// Остановить воспроизведение:
-p.stop;
 
 
 // управление громкостью
