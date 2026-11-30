@@ -60,6 +60,9 @@ s.options.outDevice = nil;
 // PD jungle break-beat with samples from D:\audio\samples\90s-sample-cds
 
 
+//brutalism : all (much of) voices makes sound wall | all (much of) voices mutes (ptrn.pause | resume)
+
+
 // ====================================================
 //                   неразобрано
 //
