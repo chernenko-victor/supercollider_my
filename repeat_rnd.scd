@@ -552,7 +552,11 @@ Pchain(
 )
 
 
+// ====================================================
+//
 // взвешенный ритм для каждой ноты
+//
+// ====================================================
 
 (
 ~makeMarkovPolyrhythmPattern = { |candidates, transitionMatrix, baseKeepProbs, decays, rhythmMenu|
@@ -639,5 +643,237 @@ Pchain(
 )
 
 
+// ====================================================
+//
 // управление громкостью
+//
+// ====================================================
 
+(
+~makeMarkovExpressivePattern = { |candidates, transitionMatrix, baseKeepProbs, decays, rhythmMenu, ampDecay = 0.85, baseLegato = 0.9, legatoDecay = 0.75, minDur = 0.05, maxDur = 0.8|
+    Prout({
+        var currentIdx = (0..(candidates.size - 1)).choose;
+        var repeats = 0;
+        var currentBaseKeepProb, currentDecay, keepProb;
+        var currentWeights, availableIndices, filteredWeights;
+        var currentRhythmMenu, chosenDur;
+        var baseAmp, dynamicAmp, dynamicLegato;
+
+        loop {
+            currentRhythmMenu = rhythmMenu[currentIdx];
+            chosenDur = currentRhythmMenu[\values].wchoose(currentRhythmMenu[\weights].normalizeSum);
+
+            // 1. ЗАВИСИМОСТЬ ГРОМКОСТИ ОТ ДЛИТЕЛЬНОСТИ
+            // Масштабируем длительность от minDur..maxDur в диапазон громкости 0.08..0.35
+            // Долгие ноты (0.8) получат базовый amp в районе 0.35, а короткие (0.05) — около 0.08
+            baseAmp = chosenDur.linlin(minDur, maxDur, 0.08, 0.35);
+
+            // 2. УЧЕТ ПОВТОРОВ И ЖИВАЯ РАНДОМИЗАЦИЯ (ВЕЛОСИТИ)
+            // Умножаем на затухание от повторов и добавляем небольшое случайное отклонение (+/- 0.02)
+            dynamicAmp = (baseAmp * (ampDecay ** repeats)) + rrand(-0.02, 0.02);
+            // Ограничиваем amp, чтобы случайное отклонение не вывело его за безопасные рамки [0.01, 0.4]
+            dynamicAmp = dynamicAmp.clip(0.01, 0.4);
+
+            // 3. Артикуляция с учетом повторов
+            dynamicLegato = baseLegato * (legatoDecay ** repeats);
+
+            // Отдаем событие
+            (
+                degree: candidates[currentIdx],
+                dur: chosenDur,
+                amp: dynamicAmp,
+                legato: dynamicLegato
+            ).yield;
+
+            // Расчеты для следующего шага
+            currentBaseKeepProb = baseKeepProbs[currentIdx];
+            currentDecay = decays[currentIdx];
+            keepProb = currentBaseKeepProb * (currentDecay ** repeats);
+
+            if (keepProb.coin) {
+                repeats = repeats + 1;
+            } {
+                currentWeights = transitionMatrix[currentIdx];
+                availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
+                filteredWeights = currentWeights[availableIndices];
+
+                if (filteredWeights.sum == 0) {
+                    filteredWeights = Array.fill(filteredWeights.size, { 1 });
+                };
+
+                currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
+                repeats = 0;
+            };
+        }
+    });
+};
+)
+
+(
+// --- Исходные данные ---
+~candidates = [0, 2, 4, 7, 9];
+
+~matrix = [
+    [0.0, 0.4, 0.1, 0.5, 0.0],
+    [0.2, 0.0, 0.6, 0.0, 0.2],
+    [0.1, 0.1, 0.0, 0.1, 0.7],
+    [0.8, 0.0, 0.1, 0.0, 0.1],
+    [0.3, 0.1, 0.3, 0.3, 0.0]
+];
+
+~probs  = [0.95, 0.80, 0.85, 0.90, 0.50];
+~decays = [0.85, 0.55, 0.60, 0.75, 0.30];
+
+~rhythmMenu = [
+    (values: [0.4, 0.8, 0.2], weights: [0.5, 0.4, 0.1]),
+    (values: [0.2, 0.1, 0.4], weights: [0.6, 0.3, 0.1]),
+    (values: [0.2, 0.1],      weights: [0.5, 0.5]),
+    (values: [0.4, 0.8, 0.1], weights: [0.4, 0.5, 0.1]),
+    (values: [0.1, 0.05],     weights: [0.8, 0.2])
+];
+
+// --- Запуск ---
+Pchain(
+    Pbind(\scale, Scale.minor),
+    ~makeMarkovExpressivePattern.(
+        ~candidates,
+        ~matrix,
+        ~probs,
+        ~decays,
+        ~rhythmMenu,
+        ampDecay: 0.85,     // Затухание при повторах
+        baseLegato: 0.9,    // Начальное легато
+        legatoDecay: 0.8,   // Становление стаккато при повторах
+        minDur: 0.05,       // Минимальная длительность из меню (для масштабирования)
+        maxDur: 0.8         // Максимальная длительность из меню (для масштабирования)
+    )
+).play;
+)
+
+
+////////////////////////////////////
+зависимость \dur от количества повторов repeats
+
+(
+~makeMarkovCinematicPattern = { |
+    candidates, transitionMatrix, baseKeepProbs, decays, rhythmMenu,
+    ampDecay = 0.85, baseLegato = 0.9, legatoDecay = 0.75,
+    durDecay = 0.75, // Коэффициент рикошета: < 1 ускоряет повторы (дробь), > 1 замедляет
+    minDur = 0.05, maxDur = 0.8
+|
+    Prout({
+        var currentIdx = (0..(candidates.size - 1)).choose;
+        var repeats = 0;
+        var currentBaseKeepProb, currentDecay, keepProb;
+        var currentWeights, availableIndices, filteredWeights;
+        var currentRhythmMenu, baseDur, chosenDur;
+        var baseAmp, dynamicAmp, dynamicLegato, dynamicPan;
+
+        loop {
+            currentRhythmMenu = rhythmMenu[currentIdx];
+
+            // 1. ДИНАМИЧЕСКИЙ РИТМ (РИКОШЕТ)
+            // Выбираем базовую длительность из меню
+            baseDur = currentRhythmMenu[\values].wchoose(currentRhythmMenu[\weights].normalizeSum);
+            // При повторах масштабируем длительность (например, ускоряем с каждым шагом)
+            chosenDur = baseDur * (durDecay ** repeats);
+            // Ограничиваем снизу, чтобы ноты не слились в бесконечный ультразвуковой гул
+            chosenDur = chosenDur.clip(0.03, 2.0);
+
+            // 2. ВЕСОМОСТЬ ГРОМКОСТИ И ЖИВАЯ РАНДОМИЗАЦИЯ
+            // Базовый amp зависит от базовой длительности (длинные — громче)
+            baseAmp = baseDur.linlin(minDur, maxDur, 0.08, 0.35);
+            // Применяем затухание от повторов и живой «вдох» исполнителя
+            dynamicAmp = (baseAmp * (ampDecay ** repeats)) + rrand(-0.02, 0.02);
+            dynamicAmp = dynamicAmp.clip(0.01, 0.4);
+
+            // 3. АРТИКУЛЯЦИЯ СУСТЕЙНА
+            dynamicLegato = baseLegato * (legatoDecay ** repeats);
+
+            // 4. ПРОСТРАНСТВЕННОЕ РАСПРЕДЕЛЕНИЕ (PAN)
+            // Если это первый удар (repeats == 0), то панорама близко к центру.
+            // С ростом повторов нота начинает "разлетаться" по сторонам:
+            // Знак (1 или -1) меняется каждый шаг на основе четности повторов, а амплитуда панорамы растет
+            if (repeats == 0) {
+                dynamicPan = rrand(-0.1, 0.1); // Почти по центру
+            } {
+                // Раскачиваем стереобазу до максимальных значений +/- 0.8
+                var panSpread = (0.1 + (0.15 * repeats)).clip(0.0, 0.8);
+                var direction = if(repeats.odd, 1, -1);
+                dynamicPan = direction * panSpread;
+            };
+
+            // Отдаем упакованное событие
+            (
+                degree: candidates[currentIdx],
+                dur: chosenDur,
+                amp: dynamicAmp,
+                legato: dynamicLegato,
+                pan: dynamicPan
+            ).yield;
+
+            // Расчеты для следующего шага
+            currentBaseKeepProb = baseKeepProbs[currentIdx];
+            currentDecay = decays[currentIdx];
+            keepProb = currentBaseKeepProb * (currentDecay ** repeats);
+
+            if (keepProb.coin) {
+                repeats = repeats + 1;
+            } {
+                currentWeights = transitionMatrix[currentIdx];
+                availableIndices = (0..(candidates.size - 1)).reject({ |idx| idx == currentIdx });
+                filteredWeights = currentWeights[availableIndices];
+
+                if (filteredWeights.sum == 0) {
+                    filteredWeights = Array.fill(filteredWeights.size, { 1 });
+                };
+
+                currentIdx = availableIndices.wchoose(filteredWeights.normalizeSum);
+                repeats = 0; // Сброс: новая нота вернется в центр стереобазы и наберет полную громкость
+            };
+        }
+    });
+};
+)
+
+(
+// --- Данные ---
+~candidates = [0, 2, 4, 7, 9];
+
+~matrix = [
+    [0.0, 0.4, 0.1, 0.5, 0.0],
+    [0.2, 0.0, 0.6, 0.0, 0.2],
+    [0.1, 0.1, 0.0, 0.1, 0.7],
+    [0.8, 0.0, 0.1, 0.0, 0.1],
+    [0.3, 0.1, 0.3, 0.3, 0.0]
+];
+
+~probs  = [0.95, 0.80, 0.85, 0.90, 0.50];
+~decays = [0.85, 0.55, 0.60, 0.75, 0.30];
+
+~rhythmMenu = [
+    (values: [0.4, 0.8, 0.2], weights: [0.5, 0.4, 0.1]),
+    (values: [0.2, 0.1, 0.4], weights: [0.6, 0.3, 0.1]),
+    (values: [0.2, 0.1],      weights: [0.5, 0.5]),
+    (values: [0.4, 0.8, 0.1], weights: [0.4, 0.5, 0.1]),
+    (values: [0.1, 0.05],     weights: [0.8, 0.2])
+];
+
+// --- Запуск ---
+Pchain(
+    Pbind(\scale, Scale.minor),
+    ~makeMarkovCinematicPattern.(
+        ~candidates,
+        ~matrix,
+        ~probs,
+        ~decays,
+        ~rhythmMenu,
+        ampDecay: 0.82,     // Чуть быстрее затихает при дроби
+        baseLegato: 0.95,
+        legatoDecay: 0.75,  // Быстро уходит в стаккато при ускорении
+        durDecay: 0.72,     // Эффект "рикошета": каждый повтор на ~28% быстрее предыдущего
+        minDur: 0.05,
+        maxDur: 0.8
+    )
+).play;
+)
