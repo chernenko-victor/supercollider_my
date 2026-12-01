@@ -1,4 +1,5 @@
 // include contrast.csd
+// include repeat.csd
 
 
 MIDIClient.init;
@@ -10,6 +11,8 @@ m = MIDIOut(1);
 // m.noteOff(0, 40, 60);
 // m.allNotesOff(16);
 
+~cb__clk = TempoClock.new(150 / 60);
+
 (
 Pbindef(\cb_midi,
     \type, \midi,         // Говорим паттерну отправлять MIDI, а не генерировать аудио
@@ -18,7 +21,7 @@ Pbindef(\cb_midi,
     \midinote, Pseq([60, 62, 64, 67] - 20, inf), // Ноты в формате MIDI (60 = До первой октавы)
     \dur, 0.25,
     \amp, 0.6             // Громкость, которая автоматически пересчитается в Velocity (0-127)
-).play;
+).play(~cb__clk);
 )
 
 

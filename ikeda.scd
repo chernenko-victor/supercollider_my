@@ -54,7 +54,11 @@ SynthDef(\ikeda_sub, {
 // 3. Запуск генеративного паттерна (Pbindef)
 (
 // Задаем высокий темп (Икэда любит субделения на сетке 140-160 BPM)
-TempoClock.default.tempo = 150 / 60;
+// TempoClock.default.tempo = 150 / 60;
+
+~ikeda__clk = TempoClock.new(150 / 60);
+
+// ~ikeda__clk.tempo_(150/60);
 
 // Поток 1: Высокие "данные" и синусоиды
 Pbindef(\data_stream,
@@ -66,7 +70,7 @@ Pbindef(\data_stream,
     \amp, Pwhite(0.1, 0.4, inf),
     \rel, Pwhite(0.005, 0.04, inf), // ультра-короткие хвосты
     \pan, Pwhite(-1.0, 1.0, inf)     // хаотичное стерео
-).play;
+).play(~ikeda__clk);
 
 // Поток 2: Клик-перкуссия (глючный метроном)
 Pbindef(\click_stream,
@@ -75,7 +79,7 @@ Pbindef(\click_stream,
     \type, Pwrand([0, 1], [0.8, 0.2], inf), // чаще чистый клик, реже шум
     \amp, Pwhite(0.3, 0.6, inf),
     \pan, Pseq([-0.8, 0.8], inf) // жесткое панорамирование влево-вправо
-).play;
+).play(~ikeda__clk);
 
 // Поток 3: Математический суб-бас
 Pbindef(\sub_stream,
@@ -84,7 +88,7 @@ Pbindef(\sub_stream,
     \dur, 0.5, // ровные восьмые, создающие структуру
     \rel, Pseq([0.2, 0.05, 0.1], inf),
     \amp, 0.6
-).play;
+).play(~ikeda__clk);
 )
 
 

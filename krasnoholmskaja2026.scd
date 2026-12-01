@@ -24,8 +24,17 @@ s.options.outDevice = nil;
 // Pbind().play;
 
 
+SCLOrkSynths.gui;
+
+// parts
+
+// ==============================================
+//                1
 // ikeda.scd :: Bjorklund
 
+
+// ==============================================
+//                    2
 
 // contrast.scd
 //   mod         mod       mod
@@ -34,13 +43,15 @@ s.options.outDevice = nil;
 //   dur
 
 
+// ==============================================
+//                 3
+// Cb.
 
 
-
+// ==============================================
+//              4
 // krasnoholmskaja2026/samples_grains.scd
 // samples, grain, time stretch, pitch shift
-
-
 
 // D:\audio\samples\field
 //    333650__susiq12__street_market_3.aiff
@@ -56,10 +67,18 @@ s.options.outDevice = nil;
 //    artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav
 
 
+...
+...
+...
 
+// ==============================================
+//              N-1
 // PD jungle break-beat with samples from D:\audio\samples\90s-sample-cds
 
 
+// ==============================================
+//              N
+//
 //brutalism : all (much of) voices makes sound wall | all (much of) voices mutes (ptrn.pause | resume)
 
 
