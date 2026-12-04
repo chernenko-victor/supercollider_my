@@ -20,7 +20,7 @@ Amplitude -> var peakDetected = amp > threshold; -> Trig1.kr(peakDetected, durat
 ============================================================
 
 
-// osc_bpind_gui.scd
+// osc_pbind_gui.scd
 
 OSCdef(\globalAmpListener, { |msg|
     // msg[0] будет содержать точный адрес, с которого пришел сигнал (например, '/synth5/amp')
