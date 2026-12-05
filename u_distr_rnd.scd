@@ -4,7 +4,7 @@
 
 =============================================
 
-
+/*
 не подходит
 {10 - 10.bilinrand}.dup(1000).histo.plot;
 
@@ -12,8 +12,9 @@
 
 {sin(pi * rrand(0.0, 1.0) / 2) ** 2}.dup(1000).histo.plot;
 {sin(pi * rrand(0.0, 1.0) / 2)}.dup(1000).histo.plot;
+*/
 
-
+/*
 так лучше
 (
 // Настройки диапазона для примера
@@ -47,6 +48,7 @@
     result.clip(low, high); // Обрезаем хвосты по границам
 };
 )
+*/
 
 (
 // 3. U-квадратичное распределение (Парабола)
@@ -56,9 +58,7 @@
 	var root = (((4 * u - 2).cbrt) * 0.39685) + 0.5;
     low + ((high - low) * root);
 };
-)
 
-(
 // 3.2 U-квадратичное распределение (Парабола) + управляемая середина
 ~uQuadraticMiddleCtrl = {
 	arg low = 0.0, high = 1.0, middle_depth = 0;
@@ -68,8 +68,22 @@
 	root = root + middle;
     low + ((high - low) * root);
 };
+
+
+// просто собрал функцию где быстрых и медленных много, а середины мало
+
+~three_regions = {
+	arg regions_weigth = [10, 3, 8];
+	// var rand = [1,2,3].wchoose([8, 3, 20].normalizeSum);
+	var rand = [1,2,3].wchoose(regions_weigth.normalizeSum);
+	case
+	{rand == 1} {(1..10).choose / 50}
+	{rand == 2} {(1..10).choose / 10}
+	{(3..12).choose * 1.5};
+};
 )
 
+/*
 // Пример теста в консоли (Post Window):
 10.do { ~invertedBellArcsine.(~low, ~high).postln };
 
@@ -95,21 +109,9 @@
 ~uQuadraticMiddleCtrl_some_uniform_arr.histo.plot("uQuadraticMiddleCtrl middle_depth = 0.3");
 ~uQuadraticMiddleCtrl_some_uniform_arr.minItem;
 ~uQuadraticMiddleCtrl_some_uniform_arr.maxItem;
+*/
 
-
-// просто собрал функцию где быстрых и медленных много, а середины мало
-(
-~three_regions = {
-	arg regions_weigth = [10, 3, 8];
-	// var rand = [1,2,3].wchoose([8, 3, 20].normalizeSum);
-	var rand = [1,2,3].wchoose(regions_weigth.normalizeSum);
-	case
-	{rand == 1} {(1..10).choose / 50}
-	{rand == 2} {(1..10).choose / 10}
-	{(3..12).choose * 1.5};
-};
-)
-
+/*
 // [1, 2, 3, 4, 6, 8, 12, 16] / 50
 
 ~three_regions_arr = {~three_regions.()}.dup(10);
@@ -117,3 +119,4 @@
 
 ~three_regions_arr = {~three_regions.()}.dup(1000);
 ~three_regions_arr.histo.plot;
+*/

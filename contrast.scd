@@ -26,26 +26,6 @@ Pbindef(
 )
 
 
-(
-Pbindef(
-	\test_quadr_rnd,
-	\dur, StreamClutch(
-		Pfunc({
-			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
-			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.()
-		}),
-		{ 0.5.coin }
-	),
-);
-)
-
-
-(
-Pbindef(
-	\test_quadr_rnd,
-).stop;
-)
 
 
 =================~==================================== ==
@@ -158,6 +138,120 @@ Tuning.new(
 (2 ** (1/12))
 
 */
+
+============================================= === == == =
+
+~test_clk = TempoClock.new(1);
+~test_clk.beats;
+
+(
+Pbindef(\strum_seq1).clear;
+
+	Pbindef(
+	    \strum_seq1,
+		\degree, Prand(
+			// [1, 3, 6, 8] + Prand([0, 1, 4], 1),
+			//([0, 0, 0, 0] + {rrand(1, 7)}),
+			//(1 .. 20).clump(4),
+			(1 .. 20).clump(4).lace(20).clump(4),
+			inf
+		),
+		\dur, Prand((1 .. 6) * 0.25, inf),
+		\strum, Pwhite(0.05, 0.5, inf),
+		\legato, Pexprand(0.1, 1, inf),
+		\instrument, Pser([
+			Pn(\default, 10),
+			Pn(\feedbackPad3, 10),
+			Pn(\ikeda_sine, 50)
+		], inf),
+		\scale, Scale.choose,
+		\amp, Pexprand(0.001, 0.3, inf),
+	).play(~test_clk);
+)
+
+~test_clk.tempo = 0.3
+
+~test_clk.tempo = 10;
+
+(
+Pbindef(
+	\strum_seq1,
+	\instrument, Pser([
+			Pn(\default, 10),
+			Pn(\feedbackPad3, 10),
+			Pn(\ikeda_sine, 50)
+	], inf),
+);
+)
+
+
+(
+Pbindef(
+	\strum_seq1,
+	\instrument, Pser([
+			Pn(\player_start_pos__proto, 10),
+			Pn(\feedbackPad3, 10),
+			Pn(\ikeda_sine, 50)
+	], inf),
+	\buf, ~buf_artobjekt2_1,
+    \start_ratio, Prand((0, 0.1..1.0), inf),
+);
+)
+
+/*
+	\instrument, \player_start_pos__proto,
+	\buf, ~buf_market,
+    \start_ratio, Prand((0, 0.1..1.0), inf),
+
+    \dur, ~makeRepeatRndPattern.(
+		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
+		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+
+(
+Pbindef(
+	\grain_repeat_pntr__seq,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+*/
+
+
+
+(
+Pbindef(\strum_seq1).stop;
+~test_clk.stop;
+)
+
+=======================================================
+(
+Pbindef(
+	\test_quadr_rnd,
+	\dur, StreamClutch(
+		Pfunc({
+			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
+			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
+			~three_regions.()
+		}),
+		{ 0.5.coin }
+	),
+);
+)
+
+
+(
+Pbindef(
+	\test_quadr_rnd,
+).stop;
+)
+
+
 
 =======================================================
 (

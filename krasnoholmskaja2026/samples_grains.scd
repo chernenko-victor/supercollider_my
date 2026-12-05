@@ -292,14 +292,14 @@ SynthDef(\player_var_speed_proto, {
 	out = BufRd.ar(
 		2,
 		buf,
-		LFNoise1.ar(1) * BufFrames.ir(buf) * len
+		// LFNoise1.ar(1) * BufFrames.ir(buf) * len
 		// Варианты обхода буфера:
 		// SinOsc.ar(0.1, 0, 0.5, 0.5) * BufFrames.ir(buf) // последовательное изменение направления
-/*
+
 		(1-LFSaw.ar(BufDur.ir(buf).reciprocal)).
 		    range(BufFrames.ir(buf) * begin, BufFrames.ir(buf) * end)
 		// Обратное воспроизведение части семпла
-*/
+
 	);
 	Out.ar(
 		out_bus,
@@ -308,9 +308,13 @@ SynthDef(\player_var_speed_proto, {
 }).add;
 )
 
-~buf1.play;
+// ~buf1.play;
 
-~player_var_speed = Synth(\player_var_speed_proto, [\buf, ~buf1, \out_bus, ~master_send]);
+~player_var_speed = Synth(\player_var_speed_proto, [\buf, ~buf_artobjekt1, \out_bus, 0]);
+// ~master_send
+~player_var_speed.set(\begin, 0.3);
+~player_var_speed.set(\end, 0.7);
+~player_var_speed.set(\buf, ~buf_artobjekt6);
 ~player_var_speed.free;
 // , \begin, 0.3, \end, 0.7
 

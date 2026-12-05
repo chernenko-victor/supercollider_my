@@ -1,3 +1,4 @@
+/*
 1. Выполните в SuperCollider следующую строчку кода (выделите и нажмите Ctrl+Enter / Cmd+Enter):supercollider
 
 Quarks.install("Bjorklund");
@@ -12,6 +13,7 @@ Quarks.install("Bjorklund");
 
 // 1. Сначала загрузи сервер (Ctrl+B или Cmd+B)
 s.boot;
+*/
 
 // 2. Определяем синтезаторы (SynthDefs)
 (

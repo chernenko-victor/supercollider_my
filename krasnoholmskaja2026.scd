@@ -69,7 +69,19 @@ SCLOrkSynths.gui;
 
 ...
 ...
+
+// ===========================================
+//
+// \player_var_speed_proto :: sample_grains.scd
+
 ...
+
+...
+...
+
+...
+
+
 
 // ==============================================
 //              N-1
@@ -82,10 +94,13 @@ SCLOrkSynths.gui;
 //brutalism : all (much of) voices makes sound wall | all (much of) voices mutes (ptrn.pause | resume)
 
 
+
 // ====================================================
 //                   неразобрано
 //
 // ======================================= =============
+
+// include glitch_idm*.scd
 
 
 // ==========================================
