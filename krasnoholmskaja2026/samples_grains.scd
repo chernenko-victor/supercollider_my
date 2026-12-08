@@ -7,8 +7,12 @@ SynthDef(\player_start_pos__proto, {
 	// Добавили gate для управления из Pbind, и startPos
 	arg
 	  buf = 0,
+
 	  out_bus = 0,
 	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
 	  rate = 1.0,
 	  loop = 0,
 	  gate = 1,
@@ -36,10 +40,130 @@ SynthDef(\player_start_pos__proto, {
 	);
 
 	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out * env // Умножаем звук на огибающую
+	);
+
+	Out.ar(
 		out_bus,
 		dbamp(master_send_lvl_db) * out * env // Умножаем звук на огибающую
 	);
 }).add;
+
+
+// BufRd - свободное управление скоростью и направлением воспроизведения
+SynthDef(\player_var_speed_proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  begin = 0,
+	  end = 1
+	;
+
+	var out, trig_rnd, len;
+	trig_rnd = Dust.kr(1);
+	len = TRand.kr(0.1, 1.0, trig_rnd).poll;
+	out = BufRd.ar(
+		2,
+		buf,
+		// LFNoise1.ar(1) * BufFrames.ir(buf) * len
+		// Варианты обхода буфера:
+		// SinOsc.ar(0.1, 0, 0.5, 0.5) * BufFrames.ir(buf) // последовательное изменение направления
+
+		(1-LFSaw.ar(BufDur.ir(buf).reciprocal)).
+		    range(BufFrames.ir(buf) * begin, BufFrames.ir(buf) * end)
+		// Обратное воспроизведение части семпла
+
+	);
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+
+
+SynthDef(\gran_contrast__proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0
+	;
+
+	var trig, rate, out;
+	var raw = LFNoise2.kr(0.2).clip2(1);
+    var dur = Select.kr(raw > 0, [
+        raw.lincurve(-1, 0, 0.005, 0.05, 8),
+        raw.lincurve(0, 1, 3, 10, -8)
+    ]); // Контрастные длительности - или очень короткие, или длинные
+	rate = 1/dur;
+	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
+
+	trig = Impulse.kr(
+		rate.poll
+	);
+
+	out = TGrains.ar(
+		numChannels: 2,
+		trigger: trig,
+		bufnum: buf,
+		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
+		dur: BufDur.kr(buf) * 0.1,
+		amp: 1,
+	);
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+
+/*
+(
+{
+	arg buf = 1000;
+	var trig, rate;
+	var raw = LFNoise2.kr(0.2).clip2(1);
+    var dur = Select.kr(raw > 0, [
+        raw.lincurve(-1, 0, 0.005, 0.05, 8),
+        raw.lincurve(0, 1, 3, 10, -8)
+    ]); // Контрастные длительности - или очень короткие, или длинные
+	rate = 1/dur;
+	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
+
+	trig = Impulse.kr(
+		rate.poll
+	);
+
+	TGrains.ar(
+		numChannels: 2,
+		trigger: trig,
+		bufnum: buf,
+		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
+		dur: BufDur.kr(buf) * 0.1,
+		amp: 1,
+	);
+}.play(args: [\buf, ~buf_artobjekt1_mono]);
+)
+*/
 )
 
 (
@@ -57,9 +181,27 @@ SynthDef(\player_start_pos__proto, {
 
 ~buf_zavtrak = Buffer.read(s, "D:/audio/samples/field/zavtrak_STE-003.wav");
 
+///////////////////////////////////////////////
+// one channel
+
+~buf_artobjekt1_mono = Buffer.readChannel(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav", channels: [0]);
+
+~buf_artobjekt6_mono = Buffer.readChannel(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_006.wav", channels: [0]);
+
+~buf_artobjekt2_1_mono = Buffer.readChannel(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_001.wav", channels: [0]);
+
+~buf_anna_mono = Buffer.readChannel(s, "D:/audio/samples/vocal/3anna_livia__germogen__freettscom.mp3", channels: [0]);
+
+~buf_market_mono = Buffer.readChannel(s, "D:/audio/samples/field/333650__susiq12__street_market_3.aiff", channels: [0]);
+
+~buf_zavtrak =
+Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0]);
 )
 
-~buf_artobjekt1.play;
+~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
+~gran_contrast1.free;
+
+// ~buf_artobjekt1.play;
 
 (
 Pbindef(\player_start_pos__seq1).clear;
@@ -211,7 +353,7 @@ Pbindef(
 	),
 
 	\instrument, \player_start_pos__proto,
-	\buf, ~buf_market,
+	\buf, ~buf_artobjekt6,
     \dur, ~makeRepeatRndPattern.(
 		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
 		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
@@ -282,45 +424,32 @@ SynthDef(\player_start_pos__fixed, {
 */
 
 
-// BufRd - свободное управление скоростью и направлением воспроизведения
-(
-SynthDef(\player_var_speed_proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, begin = 0, end = 1;
-	var out, trig_rnd, len;
-	trig_rnd = Dust.kr(1);
-	len = TRand.kr(0.1, 1.0, trig_rnd).poll;
-	out = BufRd.ar(
-		2,
-		buf,
-		// LFNoise1.ar(1) * BufFrames.ir(buf) * len
-		// Варианты обхода буфера:
-		// SinOsc.ar(0.1, 0, 0.5, 0.5) * BufFrames.ir(buf) // последовательное изменение направления
-
-		(1-LFSaw.ar(BufDur.ir(buf).reciprocal)).
-		    range(BufFrames.ir(buf) * begin, BufFrames.ir(buf) * end)
-		// Обратное воспроизведение части семпла
-
-	);
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-}).add;
-)
-
 // ~buf1.play;
 
-~player_var_speed = Synth(\player_var_speed_proto, [\buf, ~buf_artobjekt1, \out_bus, 0]);
-// ~master_send
-~player_var_speed.set(\begin, 0.3);
-~player_var_speed.set(\end, 0.7);
+(
+~player_var_speed = Synth(\player_var_speed_proto, [
+	\buf, ~buf_artobjekt1,
+	\out_bus, 0, // ~master_send
+	\begin, 0.3,
+	\end, 0.7,
+]);
+)
+
+(
+~begin_ratio = rrand(0.0, 0.5);
+~end_ratio = rrand(~begin_ratio, 1.0);
+~player_var_speed.set(\begin, ~begin_ratio);
+~player_var_speed.set(\end, ~end_ratio);
+)
+
 ~player_var_speed.set(\buf, ~buf_artobjekt6);
+
 ~player_var_speed.free;
-// , \begin, 0.3, \end, 0.7
 
 
-~player_var_speed2 = Synth(\player_var_speed_proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send]);
-~player_var_speed2.free;
+
+// ~player_var_speed2 = Synth(\player_var_speed_proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send]);
+// ~player_var_speed2.free;
 ////////////////////////////////////////////////
 
 
@@ -333,7 +462,7 @@ SynthDef(\player_var_speed_proto, {
 	var raw = LFNoise2.kr(0.2).clip2(1);
     var dur = Select.kr(raw > 0, [
         raw.lincurve(-1, 0, 0.005, 0.05, 8),
-        raw.lincurve(0, 1, 3, 4, -8)
+        raw.lincurve(0, 1, 3, 10, -8)
     ]); // Контрастные длительности - или очень короткие, или длинные
 	rate = 1/dur;
 	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
@@ -350,7 +479,7 @@ SynthDef(\player_var_speed_proto, {
 		dur: BufDur.kr(buf) * 0.1,
 		amp: 1,
 	);
-}.play(args: [\buf, ~buf3_chnl1]);
+}.play(args: [\buf, ~buf_artobjekt1_mono]);
 )
 
 -------------------------------------------------
