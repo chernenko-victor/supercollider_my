@@ -8,6 +8,44 @@
 // остальные наверное не успею
 
 (
+SynthDef(\continues_player_start_pos__proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  rate = 1.0,
+	  loop = 0,
+	  // startPos = 0,
+	  start_ratio = 0
+	;
+	var out;
+
+	out = PlayBuf.ar(
+		2,
+		bufnum: buf,
+		rate: rate * BufRateScale.kr(buf),
+
+		// startPos: startPos, // абсолютное значение во фреймах
+
+		startPos: start_ratio * BufFrames.kr(buf)
+		loop: loop
+	);
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+
 SynthDef(\player_start_pos__proto, {
 	// Добавили gate для управления из Pbind, и startPos
 	arg
@@ -278,7 +316,6 @@ SynthDef(\fft_bin_shift_in_stream__proto, {
 	);
 }).add;
 
-
 SynthDef(\fft_mag_shift_in_stream__proto, {
 	arg
 	  // buf = 0,
@@ -309,8 +346,53 @@ SynthDef(\fft_mag_shift_in_stream__proto, {
 		out_bus,
 		dbamp(master_send_lvl_db) * out
 	);
+
 }).add;
 
+)
+
+(
+SynthDef(\fft_mul_in_stream__proto, {
+	arg
+	  in_bus1 = 1001,
+	  in_bus2 = 1002,
+
+	  buf4rec = 1000,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0
+	;
+    var out, in1, chain1, in2, chain2;
+
+	in1 = In.ar(in_bus1);
+	in2 = In.ar(in_bus2);
+
+    chain1 = FFT(LocalBuf(2048.dup(2), 1), in1);
+	chain2 = FFT(LocalBuf(2048.dup(2), 1), in2);
+
+	// magic there ...
+	// chain1 = PV_Mul(chain1, chain2); // full complex mult
+
+	// chain1 = PV_Diffuser(chain1, MouseY.kr > 0.5);
+
+	// chain1 = PV_MagMul(chain2, chain1);
+
+	// chain1 = PV_CopyPhase(chain1, chain2);
+
+	// chain1 = PV_MagFreeze(chain1, MouseY.kr > 0.5);
+
+	chain1 = PV_MagSmear(chain1, MouseX.kr(0, 100));
+
+	// Обратный FFT
+	out = IFFT(chain1);
+	// out = IFFT(chain2);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+	// RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
+}).add;
 )
 
 (
@@ -327,6 +409,14 @@ SynthDef(\fft_mag_shift_in_stream__proto, {
 
 
 ~buf_zavtrak = Buffer.read(s, "D:/audio/samples/field/zavtrak_STE-003.wav");
+
+
+~buf_lyra8_1 = Buffer.read(s, "C:/home/Admin/audio/lyra8_1.wav");
+
+
+~buf_kedy = Buffer.read(s, "D:/audio/music/chernenko/oii/Media/15-REC kedy-261009_1844.wav");
+
+
 
 ///////////////////////////////////////////////
 // one channel
@@ -348,6 +438,8 @@ Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0
 (
 ~bin_shift_send1 = Bus.audio(s, 2);
 ~bin_mag_shift_send1 = Bus.audio(s, 2);
+~bin_mul_send1 = Bus.audio(s, 2);
+~bin_mul_send2 = Bus.audio(s, 2);
 )
 
 // ~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
@@ -709,6 +801,10 @@ Pbindef(\fft_mag_shift_in_stream__seq1).stop;
 ~fft_mag_shift__stretch_lfo.free;
 )
 
+////////////////////////////////////////////////
+//
+//
+
 
 /*
 
@@ -877,6 +973,82 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 
 ~player_var_speed_recorder.free;
 
+
+//////////////////////////////////
+//  fft mul
+
+
+/*
+SynthDef(\continues_player_start_pos__proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  rate = 1.0,
+	  loop = 0,
+	  // startPos = 0,
+	  start_ratio = 0
+
+
+~buf_artobjekt1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav");
+
+
+~buf_artobjekt6 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_006.wav");
+
+~buf_artobjekt2_1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_001.wav");
+
+~buf_anna = Buffer.read(s, "D:/audio/samples/vocal/3anna_livia__germogen__freettscom.mp3");
+
+~buf_market = Buffer.read(s, "D:/audio/samples/field/333650__susiq12__street_market_3.aiff");
+
+
+~buf_zavtrak = Buffer.read(s, "D:/audio/samples/field/zavtrak_STE-003.wav");
+
+
+SynthDef(\fft_mul_in_stream__proto, {
+	arg
+	  in_bus1 = 1001,
+	  in_bus2 = 1002,
+*/
+
+(
+~fft_mul_in_stream1 = Synth(\fft_mul_in_stream__proto, args: [
+	\in_bus1, ~bin_mul_send1,
+	\in_bus2, ~bin_mul_send2,
+]);
+
+~continues_player1 = Synth(\continues_player_start_pos__proto, args: [
+	// \out_bus, 0,
+	\out_bus, ~bin_mul_send1,
+	\buf, ~buf_artobjekt1,
+	// \buf, ~buf_lyra8_1,
+	\loop, 1
+]);
+
+~continues_player2 = Synth(\continues_player_start_pos__proto, args: [
+	// \out_bus, 0,
+	\out_bus, ~bin_mul_send2,
+	// \buf, ~buf_market,
+	// \buf, ~buf_artobjekt2_1,
+	// \buf, ~buf_lyra8_1,
+	\buf, ~buf_kedy,
+	\loop, 1,
+	// \master_send_lvl_db, -12,
+]);
+)
+
+~continues_player2.set(\buf, ~buf_market);
+~continues_player1.set(\buf, ~buf_artobjekt2_1);
+
+(
+~continues_player1.free;
+~continues_player2.free;
+~fft_mul_in_stream1.free;
+)
 
 /*
 Спектральный подход: фазовый вокодер (PV_RecordBuf / PV_PlayBuf)
