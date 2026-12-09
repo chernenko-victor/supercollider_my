@@ -76,8 +76,7 @@ SynthDef(\player_var_speed_proto, {
 		// SinOsc.ar(0.1, 0, 0.5, 0.5) * BufFrames.ir(buf) // последовательное изменение направления
 
 		(1-LFSaw.ar(BufDur.ir(buf).reciprocal)).
-		    range(BufFrames.ir(buf) * begin, BufFrames.ir(buf) * end)
-		// Обратное воспроизведение части семпла
+		    range(BufFrames.ir(buf) * begin, BufFrames.ir(buf) * end) // Обратное воспроизведение части семпла
 
 	);
 
@@ -136,34 +135,143 @@ SynthDef(\gran_contrast__proto, {
 	);
 }).add;
 
-/*
-(
-{
-	arg buf = 1000;
-	var trig, rate;
-	var raw = LFNoise2.kr(0.2).clip2(1);
-    var dur = Select.kr(raw > 0, [
-        raw.lincurve(-1, 0, 0.005, 0.05, 8),
-        raw.lincurve(0, 1, 3, 10, -8)
-    ]); // Контрастные длительности - или очень короткие, или длинные
-	rate = 1/dur;
-	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
+// изменение скорости без изменения звуковысоты (time stretch)
+SynthDef(\warp__proto, {
+	arg
+	  buf = 0,
 
-	trig = Impulse.kr(
-		rate.poll
-	);
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
 
-	TGrains.ar(
-		numChannels: 2,
-		trigger: trig,
-		bufnum: buf,
-		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
-		dur: BufDur.kr(buf) * 0.1,
-		amp: 1,
+	  pos = 0.0,
+	  pointerSpeed = 0.5
+	;
+	var out;
+
+    var pointer = LFSaw.ar(pointerSpeed / BufDur.ir(buf)).range(0, 1);
+    out = Warp1.ar(1, buf, pointer, freqScale: 1, windowSize: 0.1, overlaps: 8);
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
 	);
-}.play(args: [\buf, ~buf_artobjekt1_mono]);
-)
-*/
+	Out.ar(
+		out_bus,
+		Pan2.ar(dbamp(master_send_lvl_db) * out, pos)
+	);
+}).add;
+
+////// ////////// // // / / // / / / / /
+// Другой вариант
+// изменение скорости без изменения звуковысоты (time stretch)
+
+SynthDef(\time_stretch__proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  pos = 0.0,
+
+	  pointerSpeed = 0.5
+	;
+
+	var out;
+	var stretchFactor = 1/pointerSpeed; // 2 = медленнее в 2 раза
+    var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) / stretchFactor, loop: 1);
+    out = PitchShift.ar(sig, pitchRatio: stretchFactor); // Возвращаем высоту
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+	Out.ar(
+		out_bus,
+		Pan2.ar(dbamp(master_send_lvl_db) * out, pos)
+	);
+}).add;
+
+
+////// ////////// // // / / // / / / / /
+// Другой вариант
+// изменение скорости без изменения звуковысоты (time stretch)
+//
+
+// WarpOverlap (из sc3-plugins, библиотека JoshUGens)
+// дополнительно запись во временный буфер
+// stretch = 30 означает очень сильное замедление
+
+
+SynthDef(\warpstretch__proto, {
+	arg
+	  buf = 0,
+
+	  buf4rec = 1000,
+	  buf4rec_lvl_db = 0.0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  pos = 0.0,
+
+	  pointerSpeed = 0.5
+	;
+	var out;
+	var stretchFactor = 1/pointerSpeed; // 2 = медленнее в 2 раза
+    out = WarpOverlap.ar(1, buf, overlaps: 8, stretch: stretchFactor, windowsize: 6) * 0.3;
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+	Out.ar(
+		out_bus,
+		Pan2.ar(dbamp(master_send_lvl_db) * out, pos)
+	);
+	RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
+}).add;
+
+
+SynthDef(\fft_bin_shift_in_stream__proto, {
+	arg
+	  // buf = 0,
+	  in_bus = 1001,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+
+	  stretch = 1,
+	  shift = 0
+	;
+    var out, in, chain;
+
+	stretch = MouseX.kr(-10.1, 10.1);
+
+	// shift = SinOsc.kr(0.5).range(5, 100);
+	// shift = LFNoise2.kr(0.5).range(5, 100);
+	shift = MouseY.kr(0, 10).floor;
+
+	// in = PlayBuf.ar(2, buf, BufRateScale.kr(buf), doneAction: 2);
+	// Pan2.ar(dbamp(master_send_lvl_db) * out, pos)
+	in = In.ar(in_bus);
+
+	chain = FFT(LocalBuf(2048.dup(2), 1), in); // Прямое преобразование Фурье
+	chain = PV_BinShift(chain, stretch: stretch, shift: shift);
+    out = IFFT(chain); // Обратный FFT
+
+	// out = Compander.ar(out, out, 0.1, 3.5, 0.3);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
 )
 
 (
@@ -198,8 +306,12 @@ SynthDef(\gran_contrast__proto, {
 Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0]);
 )
 
-~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
-~gran_contrast1.free;
+(
+~bin_shift_send1 = Bus.audio(s, 2);
+)
+
+// ~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
+// ~gran_contrast1.free;
 
 // ~buf_artobjekt1.play;
 
@@ -285,7 +397,7 @@ Pbindef(
 )
 )
 
-
+////////////////////////////////////////////////
 
 (
 Pbindef(\player_start_pos__seq2).clear;
@@ -332,13 +444,70 @@ Pbindef(\player_start_pos__seq1).stop;
 Pbindef(\player_start_pos__seq2).stop;
 
 
+///////////////////////////////////
+
+(
+~fft_bin_shift_in_stream1 = Synth(\fft_bin_shift_in_stream__proto, args: [\in_bus, ~bin_shift_send1]);
+
+Pbindef(\player_start_pos_2fft__seq3).clear;
+
+Pbindef(
+	\player_start_pos_2fft__seq3,
+	\instrument, \player_start_pos__proto,
+	\buf, ~buf_artobjekt2_1,
+	\dur, StreamClutch(
+		Pfunc({
+			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
+			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
+			~three_regions.([10, 2, 5])
+		}),
+		{ 0.5.coin }
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+	\start_ratio, Prand((0, 0.1..1.0), inf),
+	\fx_bus1, ~bin_shift_send1,
+	\master_send_lvl_db, -96,
+	\fx_bus1_send_lvl_db, -3,
+).play;
+)
+
+
+
+(
+Pbindef(
+	\player_start_pos_2fft__seq3,
+	//\fx_bus1_send_lvl_db, -3,
+	\master_send_lvl_db, -9,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos_2fft__seq3,
+	\buf, ~buf_zavtrak,
+)
+)
+
+(
+Pbindef(
+	\player_start_pos_2fft__seq3,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+
+
+
 
 ///////////////////////////  /////////==// /=   /==/=/=/==
 //
 //          repeat_rnd
 //
 //
-
 
 
 (
@@ -450,37 +619,9 @@ SynthDef(\player_start_pos__fixed, {
 
 // ~player_var_speed2 = Synth(\player_var_speed_proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send]);
 // ~player_var_speed2.free;
+
+
 ////////////////////////////////////////////////
-
-
-// ~granulator1 = Synth(\granulator_rate_ctrl_rec_1fx_send__proto, [\buf, ~buf2_chnl1, \out_bus, ~master_send]);
-
-(
-{
-	arg buf = 1000;
-	var trig, rate;
-	var raw = LFNoise2.kr(0.2).clip2(1);
-    var dur = Select.kr(raw > 0, [
-        raw.lincurve(-1, 0, 0.005, 0.05, 8),
-        raw.lincurve(0, 1, 3, 10, -8)
-    ]); // Контрастные длительности - или очень короткие, или длинные
-	rate = 1/dur;
-	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
-
-	trig = Impulse.kr(
-		rate.poll
-	);
-
-	TGrains.ar(
-		numChannels: 2,
-		trigger: trig,
-		bufnum: buf,
-		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
-		dur: BufDur.kr(buf) * 0.1,
-		amp: 1,
-	);
-}.play(args: [\buf, ~buf_artobjekt1_mono]);
-)
 
 -------------------------------------------------
 изменение звуковысоты без изменения скорости
@@ -488,68 +629,49 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 
 
 -------------------------------------------------
-изменение скорости без изменения звуковысоты (time stretch)
 
 (
-SynthDef(\warp__proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, pointerSpeed = 0.5;
-	var out;
-    var pointer = LFSaw.ar(pointerSpeed / BufDur.ir(~buf1)).range(0, 1);
-    out = Warp1.ar(1, ~buf1, pointer, freqScale: 1, windowSize: 0.1, overlaps: 8);
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-}).add;
+~warp1 = Synth(\warp__proto, args: [
+	\buf, ~buf_artobjekt1,
+	\out_bus, 0,
+	\pointerSpeed, 2,
+	\master_send_lvl_db, -3,
+]);
 )
 
-~warp1 = Synth(\warp__proto, args: [\buf, ~buf1, \out_bus, ~master_send, \pointerSpeed, 2]);
+~warp1.set(\master_send_lvl_db, -12);
+~warp1.set(\buf, ~buf_anna);
+~warp1.set(\buf, ~buf_market);
+~warp1.set(\buf, ~buf_zavtrak);
+~warp1.set(\pointerSpeed, 0.25);
 ~warp1.free;
 
 
-//////
-Другой вариант
 (
-SynthDef(\time_stretch__proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, pointerSpeed = 0.5;
-	var out;
-	var stretchFactor = 1/pointerSpeed; // 2 = медленнее в 2 раза
-    var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) / stretchFactor, loop: 1);
-    out = PitchShift.ar(sig, pitchRatio: stretchFactor); // Возвращаем высоту
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-}).add;
+~time_stretch1 = Synth(\time_stretch__proto, args: [
+	\buf, ~buf_artobjekt1,
+	\master_send_lvl_db, -3,
+	\out_bus, 0,
+	\pointerSpeed, 0.5]
+);
 )
 
-~time_stretch1 = Synth(\time_stretch__proto, args: [\buf, ~buf1, \out_bus, ~master_send, \pointerSpeed, 0.5]);
+~time_stretch1.set(\master_send_lvl_db, -6);
+~time_stretch1.set(\buf, ~buf_anna);
+~time_stretch1.set(\buf, ~buf_market);
+~time_stretch1.set(\buf, ~buf_zavtrak);
+~time_stretch1.set(\pointerSpeed, 0.25);
 ~time_stretch1.free;
 
 
-//////
-// WarpOverlap (из sc3-plugins, библиотека JoshUGens)
-// дополнительно запись во временный буфер
-(
-// stretch = 30 означает очень сильное замедление
-SynthDef(\warpstretch__proto, {
-	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, pointerSpeed = 0.5, buf4rec = 1000, buf4rec_lvl_db = 0.0;
-	var out;
-	var stretchFactor = 1/pointerSpeed; // 2 = медленнее в 2 раза
-    out = WarpOverlap.ar(1, buf, overlaps: 8, stretch: stretchFactor, windowsize: 6) * 0.3;
-	Out.ar(
-		out_bus,
-		dbamp(master_send_lvl_db) * out
-	);
-	RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
-}).add;
-)
 
+/*
 ~warpstretch1 = Synth(\warpstretch__proto, args: [\buf, ~buf1, \out_bus, ~master_send, \pointerSpeed, 0.25]);
 ~warpstretch1.free;
 
 ~warpstretch2 = Synth(\warpstretch__proto, args: [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send, \pointerSpeed, 2]);
 ~warpstretch2.free;
+*/
 
 
 //////
@@ -558,8 +680,8 @@ SynthDef(\warpstretch__proto, {
 
 (
 ~warpstretch_rec2 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf5_rock_breakbeat,
-	\out_bus, ~master_send,
+	\buf, ~buf_artobjekt1,
+	\out_bus, 0,
 	\pointerSpeed, 2,
 	\master_send_lvl_db, -96,
 	\buf4rec, ~rec_buf1
@@ -569,8 +691,8 @@ SynthDef(\warpstretch__proto, {
 
 (
 ~warpstretch_rec1 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf1,
-	\out_bus, ~master_send,
+	\buf, ~buf_anna,
+	\out_bus, 0,
 	\pointerSpeed, 0.25,
 	\master_send_lvl_db, -96,
 	\buf4rec, ~rec_buf1
@@ -581,8 +703,8 @@ SynthDef(\warpstretch__proto, {
 
 (
 ~warpstretch_rec3 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf2_chnl1,
-	\out_bus, ~master_send,
+	\buf, ~buf_market,
+	\out_bus, 0,
 	\pointerSpeed, 0.25,
 	\master_send_lvl_db, -3,
 	\buf4rec, ~rec_buf1
@@ -592,8 +714,8 @@ SynthDef(\warpstretch__proto, {
 
 (
 ~warpstretch_rec4 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf4_glitch_loops,
-	\out_bus, ~master_send,
+	\buf, ~buf_zavtrak,
+	\out_bus, 0,
 	\pointerSpeed, 0.25,
 	\master_send_lvl_db, -96,
 	\buf4rec, ~rec_buf1
@@ -601,7 +723,16 @@ SynthDef(\warpstretch__proto, {
 )
 ~warpstretch_rec4.free;
 
-~player_var_speed_recorder = Synth(\player_var_speed_proto, [\buf, ~rec_buf1, \out_bus, ~master_send]);
+~player_var_speed_recorder = Synth(\player_var_speed_proto, [\buf, ~rec_buf1, \out_bus, 0]);
+
+
+(
+~begin_ratio = rrand(0.0, 0.5);
+~end_ratio = rrand(~begin_ratio, 1.0);
+~player_var_speed_recorder.set(\begin, ~begin_ratio);
+~player_var_speed_recorder.set(\end, ~end_ratio);
+)
+
 ~player_var_speed_recorder.free;
 
 

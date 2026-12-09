@@ -1,3 +1,4 @@
+
 // krasnoholmskaja2026
 
 ~devArr = ServerOptions.outDevices; // выходные
@@ -46,12 +47,16 @@ SCLOrkSynths.gui;
 // ==============================================
 //                 3
 // Cb.
+//
+// добавить еще пару инструментов
 
 
 // ==============================================
 //              4
 // krasnoholmskaja2026/samples_grains.scd
 // samples, grain, time stretch, pitch shift
+
+// conversations of obcsures
 
 // D:\audio\samples\field
 //    333650__susiq12__street_market_3.aiff
@@ -72,7 +77,14 @@ SCLOrkSynths.gui;
 
 // ===========================================
 //
-// \player_var_speed_proto :: sample_grains.scd
+//    fx_bus1,
+//	  fx_bus1_send_lvl_db
+// \player_start_pos__proto :: sample_grains.scd
+// \player_var_speed_proto
+// \gran_contrast__proto
+// \warp__proto
+// \time_stretch__proto
+// \warpstretch__proto - дополнительно запись во временный буфер
 
 ...
 
@@ -81,6 +93,15 @@ SCLOrkSynths.gui;
 
 ...
 
+
+// ==============================================
+
+не реализовано, посмотрю если будет время
+паттерны разной длины
+            синхронизация каждый 4 бита
+
+// ==============================================
+fft!!!
 
 
 // ==============================================
