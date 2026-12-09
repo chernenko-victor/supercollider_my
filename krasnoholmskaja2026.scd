@@ -56,24 +56,21 @@ SCLOrkSynths.gui;
 // krasnoholmskaja2026/samples_grains.scd
 // samples, grain, time stretch, pitch shift
 
-// conversations of obcsures
+// !!see conversations of obcsures
 
 // D:\audio\samples\field
-//    333650__susiq12__street_market_3.aiff
-//    655288__bernicetredoux__eating-dry-noodles.wav
+//    ?? 333650__susiq12__street_market_3.aiff
+//    ?? 655288__bernicetredoux__eating-dry-noodles.wav
 //    zavtrak_STE-003.wav
 
 // D:\audio\samples\vocal
 //    3anna_livia__germogen__freettscom.mp3
 //    21899__acclivity__numbers_male.flac
-//    369588__stomachache__every-word-in-the-english-language-part-four.ogg
 //    2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_001.wav
 //    2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_006.wav
 //    artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav
+//    !!cut for some parts 369588__stomachache__every-word-in-the-english-language-part-four.ogg
 
-
-...
-...
 
 // ===========================================
 //

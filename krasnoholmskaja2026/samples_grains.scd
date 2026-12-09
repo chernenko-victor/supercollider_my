@@ -1,6 +1,11 @@
-// include hse/lsn8.scd
+// !!вроде бы уже не надо include hse/lsn8.scd
+
 // include u_distr_rnd.csd
+
 // include repeat_rnd.csd
+// ~makeRepeatRndPattern :: repeat_rnd.scd
+// !!посмотреть примеры, если успею ~makeMarkovRepeatPattern :: repeat_rnd.scd
+// остальные наверное не успею
 
 (
 SynthDef(\player_start_pos__proto, {
@@ -272,6 +277,40 @@ SynthDef(\fft_bin_shift_in_stream__proto, {
 		dbamp(master_send_lvl_db) * out
 	);
 }).add;
+
+
+SynthDef(\fft_mag_shift_in_stream__proto, {
+	arg
+	  // buf = 0,
+	  in_bus = 1001,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+
+	  stretch = 1,
+	  shift = 0
+	;
+    var out, in, chain;
+
+	// in = PlayBuf.ar(2, buf, BufRateScale.kr(buf), doneAction: 2);
+	// in = SinOsc.ar();
+	in = In.ar(in_bus);
+
+	// stretch = MouseX.kr(-10.1, 10.1);
+	// shift = MouseY.kr(-10, 10, warp: 0.3).floor;
+
+
+    chain = FFT(LocalBuf(2048.dup(2), 1), in);
+
+	chain = PV_MagShift(chain, stretch, shift);
+	out = IFFT(chain); // Обратный FFT
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+
 )
 
 (
@@ -308,6 +347,7 @@ Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0
 
 (
 ~bin_shift_send1 = Bus.audio(s, 2);
+~bin_mag_shift_send1 = Bus.audio(s, 2);
 )
 
 // ~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
@@ -445,6 +485,7 @@ Pbindef(\player_start_pos__seq2).stop;
 
 
 ///////////////////////////////////
+// FFT shift
 
 (
 ~fft_bin_shift_in_stream1 = Synth(\fft_bin_shift_in_stream__proto, args: [\in_bus, ~bin_shift_send1]);
@@ -499,8 +540,10 @@ Pbindef(
 )
 )
 
-
-
+(
+Pbindef(\player_start_pos_2fft__seq3).stop;
+~fft_bin_shift_in_stream1.free;
+)
 
 
 ///////////////////////////  /////////==// /=   /==/=/=/==
@@ -566,6 +609,105 @@ Pbindef(
 
 
 Pbindef(\grain_repeat_pntr__seq).stop;
+
+
+////////////////////////////////// // // / /
+//
+//  FFT Mag shift
+//
+//
+
+
+(
+~fft_mag_shift_in_stream1 = Synth(\fft_mag_shift_in_stream__proto, args: [\in_bus, ~bin_mag_shift_send1]);
+
+Pbindef(\fft_mag_shift_in_stream__seq1).clear;
+
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	/*
+    \scale, Scale.minor,
+    \degree, ~makeRepeatRndPattern.(
+		[0,   2,   4,   7,   9],
+		[0.4, 0.1, 0.1, 0.3, 0.1]
+	),
+    */
+	\instrument, \player_start_pos__proto,
+	\buf, ~buf_artobjekt6,
+    \dur, ~makeRepeatRndPattern.(
+		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
+		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
+	),
+	\legato, Pif(
+		Pkey(\dur) > 0.5,
+		Prand((1..12), inf) / 10,
+		Prand((8..20), inf) / 10,
+	),
+	\start_ratio, Prand((0, 0.1..1.0), inf),
+	\fx_bus1, ~bin_mag_shift_send1,
+	\master_send_lvl_db, -96,
+	\fx_bus1_send_lvl_db, -3,
+).play;
+)
+
+~fft_mag_shift_in_stream1.set(\stretch, 0.3);
+~fft_mag_shift_in_stream1.set(\shift, -20);
+
+
+~fft_mag_shift__stretch_ctrl = Bus.control(s, 1);
+~fft_mag_shift__stretch_ctrl.set(0.3);
+~fft_mag_shift_in_stream1.set(\stretch, ~fft_mag_shift__stretch_ctrl.asMap);
+
+
+~fft_mag_shift__shift_ctrl = Bus.control(s, 1);
+~fft_mag_shift__shift_ctrl.set(-10);
+~fft_mag_shift_in_stream1.set(\shift, ~fft_mag_shift__shift_ctrl.asMap);
+
+
+~fft_mag_shift__stretch_lfo = { LFNoise2.kr(0.1).exprange(0.1, 5) }.play(outbus: ~fft_mag_shift__stretch_ctrl);
+~fft_mag_shift__stretch_lfo.free;
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	//\fx_bus1_send_lvl_db, -3,
+	\master_send_lvl_db, -24,
+)
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\buf, ~buf_artobjekt6,
+)
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\buf, ~buf_artobjekt2_1,
+)
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\buf, ~buf_anna,
+)
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\buf, ~buf_artobjekt1,
+)
+)
+
+(
+Pbindef(\fft_mag_shift_in_stream__seq1).stop;
+~fft_mag_shift_in_stream1.free;
+~fft_mag_shift__stretch_lfo.free;
+)
 
 
 /*
