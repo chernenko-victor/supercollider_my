@@ -385,6 +385,73 @@ SynthDef(\fft_mul_in_stream__proto, {
 )
 
 (
+SynthDef(\fx_fft_scramble_proto, {
+	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, stretch = 1, shift = 0, in_bus = 100;
+    var out, in, chain;
+
+	in = In.ar(in_bus, 1);
+
+    chain = FFT(LocalBuf(2048.dup(2), 1), in); // Прямое преобразование Фурье
+	chain = PV_BinScramble(chain, MouseX.kr, 0.1, MouseY.kr > 0.5 );
+    out = IFFT(chain); // Обратный FFT
+
+	Out.ar(out_bus, dbamp(master_send_lvl_db) * out);
+}).add;
+
+
+SynthDef(\fx_fft_conformal_proto, {
+	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, stretch = 1, shift = 0, in_bus = 100;
+    var out, in, chain;
+
+	in = In.ar(in_bus, 1);
+
+    chain = FFT(LocalBuf(2048.dup(2), 1), in); // Прямое преобразование Фурье
+
+	chain = PV_ConformalMap(chain, MouseX.kr(0.01,2.0, 'exponential'), MouseY.kr(0.01,10.0, 'exponential'));
+
+	out = IFFT(chain); // Обратный FFT
+
+	Out.ar(out_bus, dbamp(master_send_lvl_db) * out);
+}).add;
+
+
+
+SynthDef(\fft_mag_freeze_in_stream__proto, {
+	arg
+	  in_bus1 = 1001,
+	  in_bus2 = 1002,
+
+	  buf4rec = 1000,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0
+	;
+    var out, in1, chain1, in2, chain2;
+
+	in1 = In.ar(in_bus1);
+	in2 = In.ar(in_bus2);
+
+    chain1 = FFT(LocalBuf(2048.dup(2), 1), in1);
+	chain2 = FFT(LocalBuf(2048.dup(2), 1), in2);
+
+	// magic there ...
+	// chain1 = PV_Mul(chain1, chain2); // full complex mult
+	chain1 = PV_MagFreeze(chain1, MouseY.kr > 0.5);
+
+	// Обратный FFT
+	out = IFFT(chain1);
+	// out = IFFT(chain2);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+	// RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
+}).add;
+
+
+/////////// test -----------////////////////////
+
 SynthDef(\fft_test_in_stream__proto, {
 	arg
 	  in_bus1 = 1001,
@@ -413,6 +480,21 @@ SynthDef(\fft_test_in_stream__proto, {
 
 	chain1 = PV_MagFreeze(chain1, MouseY.kr > 0.5);
 
+	/*
+PV_JensenAndersen
+PV_LocalMax
+PV_MagAbove
+PV_MagBelow
+PV_MagSmear
+PV_PhaseShift
+PV_RandComb
+PV_RandWipe
+PV_RectComb
+
+Convolution
+PartConv
+    */
+
 	// chain1 = PV_MagSmear(chain1, MouseX.kr(0, 100));
 
 	// Обратный FFT
@@ -426,6 +508,26 @@ SynthDef(\fft_test_in_stream__proto, {
 	// RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
 }).add;
 )
+
+/*
+(
+{
+    var in, chain, v;
+    in = PlayBuf.ar(1, c, BufRateScale.kr(c), loop: 1);
+    chain = FFT(LocalBuf(1024), in);
+​
+    chain = chain.pvcalc(1024, {|mags, phases|
+//////// Try uncommenting each of these lines in turn and re-running the synth:
+        [mags * {1.5.rand}.dup(mags.size), phases + {pi.rand}.dup(phases.size)]; // Arbitrary filter, arbitrary phase shift
+        //[mags.reverse, phases.reverse]; // Upside-down!
+        //[mags.differentiate, phases.differentiate]; // Differentiate along frequency axis
+        //[mags[30..] ++ mags[..30], phases[30..] ++ phases[..30]]; // ".rotate" doesn't work directly, but this is equivalent
+    }, frombin: 0, tobin: 250, zeroothers: 0);
+​
+    0.5 * IFFT(chain).dup
+}.play
+)
+*/
 
 (
 ~buf_artobjekt1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav");
@@ -479,6 +581,9 @@ Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0
 ~bin_mag_shift_send1 = Bus.audio(s, 2);
 ~bin_mul_send1 = Bus.audio(s, 2);
 ~bin_mul_send2 = Bus.audio(s, 2);
+~fft_scrambler_send1 = Bus.audio(s, 2);
+~fft_conformal_send1 = Bus.audio(s, 2);
+~fft_mag_freeze_send1 = Bus.audio(s, 2);
 )
 
 // ~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
@@ -561,6 +666,10 @@ samples_contrast_long_chunks.scd
 
 // /- -- -, -,--,- --,-,--,-,-,--,--,-d-,-d,-d,-
 samples_var_speed.scd
+
+
+// --  =-    2 2 = = = = =- =w--=   = = = =
+samples_fft_var.scd
 
 
 //
