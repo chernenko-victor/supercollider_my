@@ -31,7 +31,7 @@ SynthDef(\continues_player_start_pos__proto, {
 
 		// startPos: startPos, // абсолютное значение во фреймах
 
-		startPos: start_ratio * BufFrames.kr(buf)
+		startPos: start_ratio * BufFrames.kr(buf),
 		loop: loop
 	);
 
@@ -294,11 +294,11 @@ SynthDef(\fft_bin_shift_in_stream__proto, {
 	;
     var out, in, chain;
 
-	stretch = MouseX.kr(-10.1, 10.1);
+	// stretch = MouseX.kr(-10.1, 10.1);
 
 	// shift = SinOsc.kr(0.5).range(5, 100);
 	// shift = LFNoise2.kr(0.5).range(5, 100);
-	shift = MouseY.kr(0, 10).floor;
+	// shift = MouseY.kr(0, 10).floor;
 
 	// in = PlayBuf.ar(2, buf, BufRateScale.kr(buf), doneAction: 2);
 	// Pan2.ar(dbamp(master_send_lvl_db) * out, pos)
@@ -349,9 +349,7 @@ SynthDef(\fft_mag_shift_in_stream__proto, {
 
 }).add;
 
-)
 
-(
 SynthDef(\fft_mul_in_stream__proto, {
 	arg
 	  in_bus1 = 1001,
@@ -371,7 +369,41 @@ SynthDef(\fft_mul_in_stream__proto, {
 	chain2 = FFT(LocalBuf(2048.dup(2), 1), in2);
 
 	// magic there ...
-	// chain1 = PV_Mul(chain1, chain2); // full complex mult
+	chain1 = PV_Mul(chain1, chain2); // full complex mult
+
+	// Обратный FFT
+	out = IFFT(chain1);
+	// out = IFFT(chain2);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+	// RecordBuf.ar(out, buf4rec, loop: 1, doneAction: 0);
+}).add;
+
+)
+
+(
+SynthDef(\fft_test_in_stream__proto, {
+	arg
+	  in_bus1 = 1001,
+	  in_bus2 = 1002,
+
+	  buf4rec = 1000,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0
+	;
+    var out, in1, chain1, in2, chain2;
+
+	in1 = In.ar(in_bus1);
+	in2 = In.ar(in_bus2);
+
+    chain1 = FFT(LocalBuf(2048.dup(2), 1), in1);
+	chain2 = FFT(LocalBuf(2048.dup(2), 1), in2);
+
+	// magic there ...
 
 	// chain1 = PV_Diffuser(chain1, MouseY.kr > 0.5);
 
@@ -379,9 +411,9 @@ SynthDef(\fft_mul_in_stream__proto, {
 
 	// chain1 = PV_CopyPhase(chain1, chain2);
 
-	// chain1 = PV_MagFreeze(chain1, MouseY.kr > 0.5);
+	chain1 = PV_MagFreeze(chain1, MouseY.kr > 0.5);
 
-	chain1 = PV_MagSmear(chain1, MouseX.kr(0, 100));
+	// chain1 = PV_MagSmear(chain1, MouseX.kr(0, 100));
 
 	// Обратный FFT
 	out = IFFT(chain1);
@@ -417,6 +449,13 @@ SynthDef(\fft_mul_in_stream__proto, {
 ~buf_kedy = Buffer.read(s, "D:/audio/music/chernenko/oii/Media/15-REC kedy-261009_1844.wav");
 
 
+~buf_bell_tree = Buffer.read(s, "D:/audio/samples/90s-sample-cds/(SN-R8-01) Contemporary Percussion/R-8bell tree.wav");
+
+
+~buf_guiro_long = Buffer.read(s, "D:/audio/samples/90s-sample-cds/(SN-R8-01) Contemporary Percussion/R-8guiro long.wav");
+
+
+~buf_ciecieblachy = Buffer.read(s, "D:/audio/samples/field/79583__miastodzwiekow__080909ciecieblachy.mp3");
 
 ///////////////////////////////////////////////
 // one channel
@@ -447,203 +486,11 @@ Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0
 
 // ~buf_artobjekt1.play;
 
-(
-Pbindef(\player_start_pos__seq1).clear;
-
-Pbindef(
-	\player_start_pos__seq1,
-	\instrument, \player_start_pos__proto,
-	\buf, ~buf_artobjekt1,
-	\dur, 2,
-	\legato, 0.05, // Теперь синт будет звучать ровно 0.1 секунды (2 * 0.05)
-
-	// Опционально: прыгаем по сэмплу (например, стартуем с 44100-го фрейма ~ 1-я секунда)
-	// \startPos, 0
-	\start_ratio, Prand((0, 0.1..1.0), inf),
-).play;
-)
-
-
-// мало гранулятора
-// а длинные очень часто
-// как еще  раздвинуть  и выдавать длинные серии ????
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\dur, StreamClutch(
-		Pfunc({
-			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
-			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.([10, 2, 5])
-		}),
-		{ 0.5.coin }
-	),
-	\legato, Pif(
-		Pkey(\dur) > 0.5,
-		Prand((1..12), inf) / 10,
-		Prand((8..20), inf) / 10,
-	),
-)
-)
-
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\dur, StreamClutch(
-		Pfunc({
-			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
-			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.([20, 1, 4])
-		}),
-		{ 0.5.coin }
-	).trace,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf_artobjekt6,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf_artobjekt2_1,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf_anna,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos__seq1,
-	\buf, ~buf_artobjekt1,
-)
-)
-
-////////////////////////////////////////////////
-
-(
-Pbindef(\player_start_pos__seq2).clear;
-
-Pbindef(
-	\player_start_pos__seq2,
-	\instrument, \player_start_pos__proto,
-	\buf, ~buf_market,
-	\dur, StreamClutch(
-		Pfunc({
-			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
-			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.([10, 2, 5])
-		}),
-		{ 0.5.coin }
-	),
-	\legato, Pif(
-		Pkey(\dur) > 0.5,
-		Prand((1..12), inf) / 10,
-		Prand((8..20), inf) / 10,
-	),
-	\start_ratio, Prand((0, 0.1..1.0), inf),
-).play;
-)
-
-
-(
-Pbindef(
-	\player_start_pos__seq2,
-	\buf, ~buf_zavtrak,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos__seq2,
-	\buf, ~buf_artobjekt2_1,
-)
-)
-
-
-
-Pbindef(\player_start_pos__seq1).stop;
-Pbindef(\player_start_pos__seq2).stop;
-
-
-///////////////////////////////////
-// FFT shift
-
-(
-~fft_bin_shift_in_stream1 = Synth(\fft_bin_shift_in_stream__proto, args: [\in_bus, ~bin_shift_send1]);
-
-Pbindef(\player_start_pos_2fft__seq3).clear;
-
-Pbindef(
-	\player_start_pos_2fft__seq3,
-	\instrument, \player_start_pos__proto,
-	\buf, ~buf_artobjekt2_1,
-	\dur, StreamClutch(
-		Pfunc({
-			// (~uQuadraticMiddleCtrl.(1, 1000).floor) / 100
-			// ((~uQuadraticMiddleCtrl.(1, 700).floor) / 100)**1.05
-			~three_regions.([10, 2, 5])
-		}),
-		{ 0.5.coin }
-	),
-	\legato, Pif(
-		Pkey(\dur) > 0.5,
-		Prand((1..12), inf) / 10,
-		Prand((8..20), inf) / 10,
-	),
-	\start_ratio, Prand((0, 0.1..1.0), inf),
-	\fx_bus1, ~bin_shift_send1,
-	\master_send_lvl_db, -96,
-	\fx_bus1_send_lvl_db, -3,
-).play;
-)
-
-
-
-(
-Pbindef(
-	\player_start_pos_2fft__seq3,
-	//\fx_bus1_send_lvl_db, -3,
-	\master_send_lvl_db, -9,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos_2fft__seq3,
-	\buf, ~buf_zavtrak,
-)
-)
-
-(
-Pbindef(
-	\player_start_pos_2fft__seq3,
-	\buf, ~buf_artobjekt2_1,
-)
-)
-
-(
-Pbindef(\player_start_pos_2fft__seq3).stop;
-~fft_bin_shift_in_stream1.free;
-)
-
-
 ///////////////////////////  /////////==// /=   /==/=/=/==
 //
 //          repeat_rnd
 //
 //
-
 
 (
 Pbindef(\grain_repeat_pntr__seq).clear;
@@ -703,103 +550,23 @@ Pbindef(
 Pbindef(\grain_repeat_pntr__seq).stop;
 
 
-////////////////////////////////// // // / /
+
+///===============================================
+samples_shift.scd
+
+
+///===============================================
+samples_contrast_long_chunks.scd
+
+
+// /- -- -, -,--,- --,-,--,-,-,--,--,-d-,-d,-d,-
+samples_var_speed.scd
+
+
 //
-//  FFT Mag shift
-//
-//
+samples_fft_conv.scd
 
 
-(
-~fft_mag_shift_in_stream1 = Synth(\fft_mag_shift_in_stream__proto, args: [\in_bus, ~bin_mag_shift_send1]);
-
-Pbindef(\fft_mag_shift_in_stream__seq1).clear;
-
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	/*
-    \scale, Scale.minor,
-    \degree, ~makeRepeatRndPattern.(
-		[0,   2,   4,   7,   9],
-		[0.4, 0.1, 0.1, 0.3, 0.1]
-	),
-    */
-	\instrument, \player_start_pos__proto,
-	\buf, ~buf_artobjekt6,
-    \dur, ~makeRepeatRndPattern.(
-		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
-		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
-	),
-	\legato, Pif(
-		Pkey(\dur) > 0.5,
-		Prand((1..12), inf) / 10,
-		Prand((8..20), inf) / 10,
-	),
-	\start_ratio, Prand((0, 0.1..1.0), inf),
-	\fx_bus1, ~bin_mag_shift_send1,
-	\master_send_lvl_db, -96,
-	\fx_bus1_send_lvl_db, -3,
-).play;
-)
-
-~fft_mag_shift_in_stream1.set(\stretch, 0.3);
-~fft_mag_shift_in_stream1.set(\shift, -20);
-
-
-~fft_mag_shift__stretch_ctrl = Bus.control(s, 1);
-~fft_mag_shift__stretch_ctrl.set(0.3);
-~fft_mag_shift_in_stream1.set(\stretch, ~fft_mag_shift__stretch_ctrl.asMap);
-
-
-~fft_mag_shift__shift_ctrl = Bus.control(s, 1);
-~fft_mag_shift__shift_ctrl.set(-10);
-~fft_mag_shift_in_stream1.set(\shift, ~fft_mag_shift__shift_ctrl.asMap);
-
-
-~fft_mag_shift__stretch_lfo = { LFNoise2.kr(0.1).exprange(0.1, 5) }.play(outbus: ~fft_mag_shift__stretch_ctrl);
-~fft_mag_shift__stretch_lfo.free;
-
-(
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	//\fx_bus1_send_lvl_db, -3,
-	\master_send_lvl_db, -24,
-)
-)
-
-(
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	\buf, ~buf_artobjekt6,
-)
-)
-
-(
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	\buf, ~buf_artobjekt2_1,
-)
-)
-
-(
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	\buf, ~buf_anna,
-)
-)
-
-(
-Pbindef(
-	\fft_mag_shift_in_stream__seq1,
-	\buf, ~buf_artobjekt1,
-)
-)
-
-(
-Pbindef(\fft_mag_shift_in_stream__seq1).stop;
-~fft_mag_shift_in_stream1.free;
-~fft_mag_shift__stretch_lfo.free;
-)
 
 ////////////////////////////////////////////////
 //
@@ -833,31 +600,6 @@ SynthDef(\player_start_pos__fixed, {
 
 // ~buf1.play;
 
-(
-~player_var_speed = Synth(\player_var_speed_proto, [
-	\buf, ~buf_artobjekt1,
-	\out_bus, 0, // ~master_send
-	\begin, 0.3,
-	\end, 0.7,
-]);
-)
-
-(
-~begin_ratio = rrand(0.0, 0.5);
-~end_ratio = rrand(~begin_ratio, 1.0);
-~player_var_speed.set(\begin, ~begin_ratio);
-~player_var_speed.set(\end, ~end_ratio);
-)
-
-~player_var_speed.set(\buf, ~buf_artobjekt6);
-
-~player_var_speed.free;
-
-
-
-// ~player_var_speed2 = Synth(\player_var_speed_proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send]);
-// ~player_var_speed2.free;
-
 
 ////////////////////////////////////////////////
 
@@ -868,38 +610,10 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 
 -------------------------------------------------
 
-(
-~warp1 = Synth(\warp__proto, args: [
-	\buf, ~buf_artobjekt1,
-	\out_bus, 0,
-	\pointerSpeed, 2,
-	\master_send_lvl_db, -3,
-]);
-)
-
-~warp1.set(\master_send_lvl_db, -12);
-~warp1.set(\buf, ~buf_anna);
-~warp1.set(\buf, ~buf_market);
-~warp1.set(\buf, ~buf_zavtrak);
-~warp1.set(\pointerSpeed, 0.25);
-~warp1.free;
 
 
-(
-~time_stretch1 = Synth(\time_stretch__proto, args: [
-	\buf, ~buf_artobjekt1,
-	\master_send_lvl_db, -3,
-	\out_bus, 0,
-	\pointerSpeed, 0.5]
-);
-)
 
-~time_stretch1.set(\master_send_lvl_db, -6);
-~time_stretch1.set(\buf, ~buf_anna);
-~time_stretch1.set(\buf, ~buf_market);
-~time_stretch1.set(\buf, ~buf_zavtrak);
-~time_stretch1.set(\pointerSpeed, 0.25);
-~time_stretch1.free;
+
 
 
 
@@ -912,143 +626,14 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 */
 
 
-//////
-// пишем параллельно в буфер и потом из него играем с помощью \player_var_speed_proto
-~rec_buf1 = Buffer.alloc(s, s.sampleRate * 4, 1);
 
-(
-~warpstretch_rec2 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf_artobjekt1,
-	\out_bus, 0,
-	\pointerSpeed, 2,
-	\master_send_lvl_db, -96,
-	\buf4rec, ~rec_buf1
-]);
-)
-~warpstretch_rec2.free;
-
-(
-~warpstretch_rec1 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf_anna,
-	\out_bus, 0,
-	\pointerSpeed, 0.25,
-	\master_send_lvl_db, -96,
-	\buf4rec, ~rec_buf1
-]);
-)
-~warpstretch_rec1.free;
-
-
-(
-~warpstretch_rec3 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf_market,
-	\out_bus, 0,
-	\pointerSpeed, 0.25,
-	\master_send_lvl_db, -3,
-	\buf4rec, ~rec_buf1
-]);
-)
-~warpstretch_rec3.free;
-
-(
-~warpstretch_rec4 = Synth(\warpstretch__proto, args: [
-	\buf, ~buf_zavtrak,
-	\out_bus, 0,
-	\pointerSpeed, 0.25,
-	\master_send_lvl_db, -96,
-	\buf4rec, ~rec_buf1
-]);
-)
-~warpstretch_rec4.free;
-
-~player_var_speed_recorder = Synth(\player_var_speed_proto, [\buf, ~rec_buf1, \out_bus, 0]);
-
-
-(
-~begin_ratio = rrand(0.0, 0.5);
-~end_ratio = rrand(~begin_ratio, 1.0);
-~player_var_speed_recorder.set(\begin, ~begin_ratio);
-~player_var_speed_recorder.set(\end, ~end_ratio);
-)
-
-~player_var_speed_recorder.free;
 
 
 //////////////////////////////////
 //  fft mul
 
 
-/*
-SynthDef(\continues_player_start_pos__proto, {
-	arg
-	  buf = 0,
 
-	  out_bus = 0,
-	  master_send_lvl_db = 0.0,
-	  fx_bus1 = 1000,
-	  fx_bus1_send_lvl_db = -96.0,
-
-	  rate = 1.0,
-	  loop = 0,
-	  // startPos = 0,
-	  start_ratio = 0
-
-
-~buf_artobjekt1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/artobjekt.v2 (We were in a gloom Arthab...) v1_voc_001.wav");
-
-
-~buf_artobjekt6 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_006.wav");
-
-~buf_artobjekt2_1 = Buffer.read(s, "D:/audio/samples/vocal/artobjekt.v2/2_artobjekt.v2 (We were in a gloom Arthab...) v2_(Vocals)_001.wav");
-
-~buf_anna = Buffer.read(s, "D:/audio/samples/vocal/3anna_livia__germogen__freettscom.mp3");
-
-~buf_market = Buffer.read(s, "D:/audio/samples/field/333650__susiq12__street_market_3.aiff");
-
-
-~buf_zavtrak = Buffer.read(s, "D:/audio/samples/field/zavtrak_STE-003.wav");
-
-
-SynthDef(\fft_mul_in_stream__proto, {
-	arg
-	  in_bus1 = 1001,
-	  in_bus2 = 1002,
-*/
-
-(
-~fft_mul_in_stream1 = Synth(\fft_mul_in_stream__proto, args: [
-	\in_bus1, ~bin_mul_send1,
-	\in_bus2, ~bin_mul_send2,
-]);
-
-~continues_player1 = Synth(\continues_player_start_pos__proto, args: [
-	// \out_bus, 0,
-	\out_bus, ~bin_mul_send1,
-	\buf, ~buf_artobjekt1,
-	// \buf, ~buf_lyra8_1,
-	\loop, 1
-]);
-
-~continues_player2 = Synth(\continues_player_start_pos__proto, args: [
-	// \out_bus, 0,
-	\out_bus, ~bin_mul_send2,
-	// \buf, ~buf_market,
-	// \buf, ~buf_artobjekt2_1,
-	// \buf, ~buf_lyra8_1,
-	\buf, ~buf_kedy,
-	\loop, 1,
-	// \master_send_lvl_db, -12,
-]);
-)
-
-~continues_player2.set(\buf, ~buf_market);
-~continues_player1.set(\buf, ~buf_artobjekt2_1);
-
-(
-~continues_player1.free;
-~continues_player2.free;
-~fft_mul_in_stream1.free;
-)
 
 /*
 Спектральный подход: фазовый вокодер (PV_RecordBuf / PV_PlayBuf)

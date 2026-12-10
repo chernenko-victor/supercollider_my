@@ -1,3 +1,41 @@
+(
+// Настройки диапазона для примера
+~low = 10.0;
+~high = 50.0;
+
+
+// 3. U-квадратичное распределение (Парабола)
+~uQuadratic = { |low, high|
+    var u = 1.0.rand;
+    // .cbrt — кубический корень (выполняется корректно для отрицательных чисел)
+	var root = (((4 * u - 2).cbrt) * 0.39685) + 0.5;
+    low + ((high - low) * root);
+};
+
+// 3.2 U-квадратичное распределение (Парабола) + управляемая середина
+~uQuadraticMiddleCtrl = {
+	arg low = 0.0, high = 1.0, middle_depth = 0;
+    var u = 1.0.rand, middle = 1.0.rand * middle_depth;
+    // .cbrt — кубический корень (выполняется корректно для отрицательных чисел)
+	var root = (((4 * u - 2).cbrt) * 0.39685) + 0.5;
+	root = root + middle;
+    low + ((high - low) * root);
+};
+
+
+// просто собрал функцию где быстрых и медленных много, а середины мало
+
+~three_regions = {
+	arg regions_weigth = [10, 3, 8];
+	// var rand = [1,2,3].wchoose([8, 3, 20].normalizeSum);
+	var rand = [1,2,3].wchoose(regions_weigth.normalizeSum);
+	case
+	{rand == 1} {(1..10).choose / 50}
+	{rand == 2} {(1..10).choose / 10}
+	{(3..12).choose * 1.5};
+};
+)
+
 =============================== ===============
 как сделать большой конраст в значениях
 на краях диапазона часто, а в центре редко
@@ -48,43 +86,7 @@
 )
 */
 
-(
-// Настройки диапазона для примера
-~low = 10.0;
-~high = 50.0;
 
-
-// 3. U-квадратичное распределение (Парабола)
-~uQuadratic = { |low, high|
-    var u = 1.0.rand;
-    // .cbrt — кубический корень (выполняется корректно для отрицательных чисел)
-	var root = (((4 * u - 2).cbrt) * 0.39685) + 0.5;
-    low + ((high - low) * root);
-};
-
-// 3.2 U-квадратичное распределение (Парабола) + управляемая середина
-~uQuadraticMiddleCtrl = {
-	arg low = 0.0, high = 1.0, middle_depth = 0;
-    var u = 1.0.rand, middle = 1.0.rand * middle_depth;
-    // .cbrt — кубический корень (выполняется корректно для отрицательных чисел)
-	var root = (((4 * u - 2).cbrt) * 0.39685) + 0.5;
-	root = root + middle;
-    low + ((high - low) * root);
-};
-
-
-// просто собрал функцию где быстрых и медленных много, а середины мало
-
-~three_regions = {
-	arg regions_weigth = [10, 3, 8];
-	// var rand = [1,2,3].wchoose([8, 3, 20].normalizeSum);
-	var rand = [1,2,3].wchoose(regions_weigth.normalizeSum);
-	case
-	{rand == 1} {(1..10).choose / 50}
-	{rand == 2} {(1..10).choose / 10}
-	{(3..12).choose * 1.5};
-};
-)
 
 /*
 // Пример теста в консоли (Post Window):
