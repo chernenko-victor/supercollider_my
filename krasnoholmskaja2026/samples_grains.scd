@@ -620,6 +620,7 @@ Pbindef(
 		Prand((8..20), inf) / 10,
 	),
 	\start_ratio, Prand((0, 0.1..1.0), inf),
+	\out_bus, 2,
 ).play;
 )
 

@@ -231,6 +231,9 @@ Pbindef(\click_stream,
 )
 
 
+Pbindef(\click_stream).pause;
+Pbindef(\click_stream).resume;
+
 Pbindef(\click_stream).stop;
 
 

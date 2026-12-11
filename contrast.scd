@@ -2,6 +2,100 @@
 // include ikeda.csd
 
 (
+SynthDef(\cheapPiano1FixedChl, {
+	arg
+	//Standard values
+	out = 0, freq = 440, amp = 0.1, att = 0.001, rel = 1, pan = 0,
+	//These range from 0 to 1
+	tone = 0.25, hollowness = 0;
+
+	var hammer, snd, delay, tonefreq, env;
+
+	env = Env.perc(att, rel, amp * 4, -1).ar(doneAction: 2);
+
+	// Delay line times: freq, freq - 4 cents, freq + 3 cents. In the original this was done by converting freq to midi.
+	delay = (1 / (freq * [2.pow(-0.04/12), 1, 2.pow(0.03/12)]));
+	tonefreq = tone.linlin(0, 1, 1000, 5000);
+
+	hammer = Decay2.ar(
+		in: Impulse.ar(0.001),
+		attackTime: 0.008,
+		decayTime: 0.04,
+		mul: LFNoise2.ar(freq: amp.linlin(0, 1, tonefreq, 2 * tonefreq), mul: 0.25)
+	); //Try LFNoise1, LFNoise0, or even LFClipNoise above for a slightly grainier sound.
+
+	snd = CombL.ar(hammer, delay, delay, 50 * amp);
+	snd = HPF.ar(snd, hollowness.linlin(0, 1, 50, 1000));
+	snd = snd * env;
+	snd = Limiter.ar(snd);
+	Out.ar(out, Pan2.ar(snd.sum, pan));
+},
+metadata: (
+	credit: "based on something posted 2008-06-17 by jeff, based on an old example by james mcc",
+	category: \keyboards,
+	tags: [\casio, \piano, \pitched]
+	)
+).add;
+
+SynthDef(\metalPlate_optimized, {
+	arg
+	out = 0, freq = 3000, amp = 0.5, rel = 2, pan = 0, crv = 0,
+	ratio = 1, decCoef = 0.31, xpos = 0.5, ypos = 0.5, thumpDec = 0.75;
+
+	var exciter, freqArray, ampArray, decArray, snd;
+
+	// ОПТИМИЗАЦИЯ: Уменьшаем матрицу до 8x8 (64 точки резонанса вместо 256)
+	freqArray = Array.fill2D(8, 8, {
+		arg i, j;
+		(i + 1).pow(2) + (ratio * (j + 1)).pow(2)
+	});
+	freqArray = freqArray/(freqArray[0][1]);
+	freqArray = freqArray * freq;
+
+	ampArray = Array.fill2D(8, 8, {
+		arg i, j;
+		((1 - ((freqArray[i][j] - 19000)/1000).tanh)/2) *
+		sin(((i + 1) * pi) * xpos) *
+		sin(((j + 1) * pi) * ypos)
+	});
+
+	decArray = Array.fill2D(8, 8, {
+		arg i, j;
+		(
+			if (j == 0)
+		        { thumpDec }
+		        { 1 }
+		) *
+		exp(-1 * (i + j) * decCoef)
+	});
+
+	exciter = Impulse.ar(0);
+
+	snd = Klank.ar(
+		specificationsArrayRef:
+		    Ref.new([freqArray.flatten, ampArray.flatten, decArray.flatten]),
+		input: exciter,
+		decayscale: rel);
+
+	// ОПТИМИЗАЦИЯ: Один стабильный HPF вместо каскада из 7 штук
+	snd = HPF.ar(in: snd, freq: freq);
+	snd = snd * amp;
+	snd = Limiter.ar(snd);
+
+	DetectSilence.ar(in: snd, doneAction: 2);
+
+	Out.ar(out, Pan2.ar(snd, pan));
+},
+metadata: (
+	credit: "by Josh Mitchell, optimized",
+	category: \percussion,
+	tags: [\pitched, \modal]
+)
+).add;
+
+)
+
+(
 Pbindef(\test_quadr_rnd).clear;
 Pbindef(
 	\test_quadr_rnd,
@@ -33,6 +127,18 @@ Pbindef(
 Pbindef(
 	\test_quadr_rnd,
 	\instrument, \cheapPiano1,
+).play;
+)
+
+Pbindef(\test_quadr_rnd).clear;
+
+
+
+(
+Pbindef(
+	\test_quadr_rnd,
+	\out, 0,
+	\instrument, \cheapPiano1FixedChl,
 ).play;
 )
 
@@ -161,7 +267,8 @@ Pbindef(\strum_seq1).clear;
 		\legato, Pexprand(0.1, 1, inf),
 		\instrument, Pser([
 			Pn(\default, 10),
-			Pn(\feedbackPad3, 10),
+			//Pn(\feedbackPad3, 10),
+		    Pn(\metalPlate_optimized, 10),
 			Pn(\ikeda_sine, 50)
 		], inf),
 		\scale, Scale.choose,
@@ -178,7 +285,7 @@ Pbindef(
 	\strum_seq1,
 	\instrument, Pser([
 			Pn(\default, 10),
-			Pn(\feedbackPad3, 10),
+			Pn(\modalMarimba, 10),
 			Pn(\ikeda_sine, 50)
 	], inf),
 );
@@ -190,7 +297,7 @@ Pbindef(
 	\strum_seq1,
 	\instrument, Pser([
 			Pn(\player_start_pos__proto, 10),
-			Pn(\feedbackPad3, 10),
+			Pn(\modalMarimba, 10),
 			Pn(\ikeda_sine, 50)
 	], inf),
 	\buf, ~buf_artobjekt2_1,

@@ -1,15 +1,18 @@
+// turn on loopMIDI
 // include contrast.csd
 // include repeat.csd
 
 
 MIDIClient.init;
 
+// MIDIIn.connectAll;
+
 m = MIDIOut(1);
 
 
 // m.noteOn(0, 40, 60);
 // m.noteOff(0, 40, 60);
-// m.allNotesOff(16);
+m.allNotesOff(16);
 
 ~cb__clk = TempoClock.new(150 / 60);
 
@@ -127,6 +130,9 @@ Pbindef(
 	\midinote, Pseq([60, 62, 64, 67] - 20, inf),
 );
 )
+
+Pbindef(\cb_midi).pause;
+Pbindef(\cb_midi).resume;
 
 Pbindef(\cb_midi).stop;
 

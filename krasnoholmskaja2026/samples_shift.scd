@@ -34,7 +34,15 @@ Pbindef(
 	\fx_bus1, ~bin_mag_shift_send1,
 	\master_send_lvl_db, -96,
 	\fx_bus1_send_lvl_db, -3,
+	\out_bus, 2,
 ).play;
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\buf, ~buf_anna,
+)
 )
 
 ~fft_mag_shift_in_stream1.set(\stretch, 0.3);
@@ -66,6 +74,13 @@ Pbindef(
 Pbindef(
 	\fft_mag_shift_in_stream__seq1,
 	\buf, ~buf_artobjekt6,
+)
+)
+
+(
+Pbindef(
+	\fft_mag_shift_in_stream__seq1,
+	\out_bus, 0,
 )
 )
 
@@ -112,11 +127,13 @@ Pbindef(\fft_mag_shift_in_stream__seq1).stop;
 ~time_stretch1.set(\buf, ~buf_market);
 ~time_stretch1.set(\buf, ~buf_zavtrak);
 ~time_stretch1.set(\pointerSpeed, 0.15);
+~time_stretch1.set(\out_bus, 2);
+
+
 ~time_stretch1.free;
 
 
-
-
+~time_stretch1.set(\out_bus, 2);
 
 
 ///////////////////////////////////
@@ -148,6 +165,7 @@ Pbindef(
 	\fx_bus1, ~bin_shift_send1,
 	\master_send_lvl_db, -96,
 	\fx_bus1_send_lvl_db, -3,
+	\out_bus, 2,
 ).play;
 )
 

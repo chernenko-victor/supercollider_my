@@ -12,7 +12,7 @@
 
 
 s.options.outDevice_("ASIO : ReaRoute ASIO (x64)");
-
+s.latency = 0.3;
 
 // 3. reboot server
 s.reboot;
@@ -22,8 +22,43 @@ s.reboot;
 s.options.outDevice = nil;
 
 
+// Узнать количество выходных каналов
+s.options.numOutputBusChannels;
+
+// Узнать количество входных каналов
+s.options.numInputBusChannels;
+
+s.meter;
+
+(
+s.options.numOutputBusChannels = 16;
+s.quit;
+s.waitForBoot({
+    // Сразу открываем микшер для проверки
+    s.meter;
+    "Сервер успешно запущен с 16 каналами ReaRoute!".postln;
+});
+)
+
 // Pbind().play;
 
+
+(
+// 1. Увеличиваем размер памяти реального времени до 128 МБ
+// (по умолчанию обычно 8192, что равно 8МБ)
+s.options.memSize = 8192 * 32;
+
+// 2. На всякий случай увеличиваем количество аудио-буферов
+s.options.numBuffers = 2048;
+
+// 3. Перезапускаем сервер, чтобы новые настройки вступили в силу
+s.quit;
+s.waitForBoot({
+    "Сервер успешно перезапущен с увеличенной памятью!".postln;
+});
+)
+
+s.options.memSize;
 
 SCLOrkSynths.gui;
 
@@ -32,6 +67,9 @@ SCLOrkSynths.gui;
 // ==============================================
 //                1
 // ikeda.scd :: Bjorklund
+
+// reaper :: glitch2, stutter on
+// glitch2 :: Regretfylli
 
 
 // ==============================================
