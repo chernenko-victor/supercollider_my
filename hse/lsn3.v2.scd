@@ -243,6 +243,40 @@ Pdef(\movements3_ptrn_pl,
 ).stop;
 )
 
+Обратите внимание: Каждый раз rrand срабатывает
+(
+Prand([
+	Prand((0 .. 7) + 12, rrand(5, 10)),
+	Prand((0 .. 7) - 12, rrand(5, 10))
+], inf).asStream.nextN(10)
+)
+
+Но это не гарантировано, напр
+
+(
+Pser([
+	rrand(0, 3),
+	rrand(-12, -5),
+], inf).asStream.nextN(10)
+)
+
+вызов функции не работает
+(
+Pser([
+	{rrand(0, 12)},
+	rrand(-12, -5),
+], inf).asStream.nextN(10)
+)
+
+лучше использовать паттерны
+(
+Pser([
+	Prand((0..3)),
+	Prand((-12..5)),
+], inf).asStream.nextN(10)
+)
+
+
 /*
 Задание для самостоятельной работы
 

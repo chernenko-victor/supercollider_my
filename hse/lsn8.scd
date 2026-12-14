@@ -29,8 +29,16 @@
 ~buf4_glitch_loops.numChannels;
 
 ~buf5_rock_breakbeat = Buffer.read(s, "D:/audio/samples/perc/570888__kaypira_fp__drum-loop-120bpm-rock-breakbeat.wav");
+
+~buf5_rock_breakbeat = Buffer.read(s, "D:/audio/samples/perc/570888__kaypira_fp__drum-loop-120bpm-rock-breakbeat.wav");
+
+~buf5_alien = Buffer.read(s, "D:/audio/samples/90s-sample-cds/Amiga ST-XX samples/ST-XX_AIFF/ST-01/Alien.aiff");
+
 )
 
+~buf1_1.play;
+
+~buf5_alien.play;
 
 ~buf1.play;
 ~buf5_rock_breakbeat.play;
@@ -74,13 +82,19 @@ SynthDef(\player__proto, {
 
 Pbind().play;
 
-~player1 = Synth(\player__proto, [\buf, ~buf1, \out_bus, ~master_send, \rate, 0.5]);
+(
+~player1 = Synth(\player__proto, [
+	\buf, ~buf5_alien,
+	\out_bus, 0,
+	\rate, 0.5]);
+)
 ~player1.set(\rate, -1);
 ~player1.free;
 
-
-~player2 = Synth(\player__proto, [\buf, ~buf5_rock_breakbeat, \out_bus, ~master_send, \rate, -1, \loop, 1]);
-~player2.set(\rate, -0.3);
+(
+~player2 = Synth(\player__proto, [\buf, ~buf1_1, \out_bus, 0, \rate, 1, \loop, 1]);
+)
+~player2.set(\rate, 0.2);
 ~player2.free;
 
 
@@ -187,8 +201,8 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 SynthDef(\warp__proto, {
 	arg buf = 0, out_bus = 0, master_send_lvl_db = 0.0, pointerSpeed = 0.5;
 	var out;
-    var pointer = LFSaw.ar(pointerSpeed / BufDur.ir(~buf1)).range(0, 1);
-    out = Warp1.ar(1, ~buf1, pointer, freqScale: 1, windowSize: 0.1, overlaps: 8);
+    var pointer = LFSaw.ar(pointerSpeed / BufDur.ir(buf)).range(0, 1);
+    out = Warp1.ar(1, buf, pointer, freqScale: 1, windowSize: 0.1, overlaps: 8);
 	Out.ar(
 		out_bus,
 		dbamp(master_send_lvl_db) * out
@@ -196,7 +210,7 @@ SynthDef(\warp__proto, {
 }).add;
 )
 
-~warp1 = Synth(\warp__proto, args: [\buf, ~buf1, \out_bus, ~master_send, \pointerSpeed, 2]);
+~warp1 = Synth(\warp__proto, args: [\buf, ~buf1_1, \out_bus, 0, \pointerSpeed, 0.5]);
 ~warp1.free;
 
 
@@ -216,7 +230,7 @@ SynthDef(\time_stretch__proto, {
 }).add;
 )
 
-~time_stretch1 = Synth(\time_stretch__proto, args: [\buf, ~buf1, \out_bus, ~master_send, \pointerSpeed, 0.5]);
+~time_stretch1 = Synth(\time_stretch__proto, args: [\buf, ~buf1_1, \out_bus, 0, \pointerSpeed, 0.5]);
 ~time_stretch1.free;
 
 

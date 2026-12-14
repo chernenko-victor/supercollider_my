@@ -1,6 +1,8 @@
 
 // krasnoholmskaja2026
 
+// loopmidi
+
 ~devArr = ServerOptions.outDevices; // выходные
 
 (

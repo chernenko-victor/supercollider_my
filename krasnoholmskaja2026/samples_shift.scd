@@ -20,7 +20,7 @@ Pbindef(
 	),
     */
 	\instrument, \player_start_pos__proto,
-	\buf, ~buf_artobjekt6,
+	\buf, ~buf_artobjekt2_1,
     \dur, ~makeRepeatRndPattern.(
 		[0.05, 0.1, 0.5, 2, 4, 6, 8, 12],
 		[100,  80,  60,  3, 2, 5, 6, 7].normalizeSum
