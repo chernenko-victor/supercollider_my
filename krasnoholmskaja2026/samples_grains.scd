@@ -178,6 +178,52 @@ SynthDef(\gran_contrast__proto, {
 	);
 }).add;
 
+SynthDef(\gran_contrast_transp__proto, {
+	arg
+	  buf = 0,
+
+	  out_bus = 0,
+	  master_send_lvl_db = 0.0,
+	  fx_bus1 = 1000,
+	  fx_bus1_send_lvl_db = -96.0,
+
+	  grain_rate = 1
+	;
+
+	var trig, rate, out;
+	var raw = LFNoise2.kr(0.2).clip2(1);
+    var dur = Select.kr(raw > 0, [
+        raw.lincurve(-1, 0, 0.005, 0.05, 8),
+        raw.lincurve(0, 1, 3, 10, -8)
+    ]); // Контрастные длительности - или очень короткие, или длинные
+	rate = 1/dur;
+	// rate = ((LFNoise2.kr(0.3).exprange(0.01, 50))**(-1));
+
+	trig = Impulse.kr(
+		rate.poll
+	);
+
+	out = TGrains.ar(
+		numChannels: 2,
+		trigger: trig,
+		bufnum: buf,
+		rate: grain_rate,
+		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
+		dur: BufDur.kr(buf) * 0.1,
+		amp: 1,
+	);
+
+	Out.ar(
+		fx_bus1,
+		dbamp(fx_bus1_send_lvl_db) * out
+	);
+
+	Out.ar(
+		out_bus,
+		dbamp(master_send_lvl_db) * out
+	);
+}).add;
+
 // изменение скорости без изменения звуковысоты (time stretch)
 SynthDef(\warp__proto, {
 	arg
@@ -559,6 +605,8 @@ PartConv
 
 ~buf_ciecieblachy = Buffer.read(s, "D:/audio/samples/field/79583__miastodzwiekow__080909ciecieblachy.mp3");
 
+~buf_snow_walk = Buffer.read(s, "D:/audio/samples/field/410236__silentseason__walking-in-snow.wav");
+
 ///////////////////////////////////////////////
 // one channel
 
@@ -574,6 +622,8 @@ PartConv
 
 ~buf_zavtrak =
 Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0]);
+
+~buf_snow_walk_mono = Buffer.readChannel(s, "D:/audio/samples/field/410236__silentseason__walking-in-snow.wav", channels: [0]);
 )
 
 (
@@ -719,12 +769,6 @@ PitchShift.ar(sig, pitchRatio: stretchFactor)
 
 
 -------------------------------------------------
-
-
-
-
-
-
 
 
 /*
