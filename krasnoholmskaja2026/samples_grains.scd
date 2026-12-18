@@ -187,7 +187,9 @@ SynthDef(\gran_contrast_transp__proto, {
 	  fx_bus1 = 1000,
 	  fx_bus1_send_lvl_db = -96.0,
 
-	  grain_rate = 1
+	  grain_rate = 1,
+	  grain_dur_ratio = 0.1,
+   	  center_pos_ratio = 0.05
 	;
 
 	var trig, rate, out;
@@ -208,8 +210,8 @@ SynthDef(\gran_contrast_transp__proto, {
 		trigger: trig,
 		bufnum: buf,
 		rate: grain_rate,
-		centerPos: BufDur.kr(buf) * LFNoise2.kr(1).range(0.01, 0.99),
-		dur: BufDur.kr(buf) * 0.1,
+		centerPos: BufDur.kr(buf) * center_pos_ratio /* LFNoise2.kr(1).range(0.01, 0.99) */,
+		dur: BufDur.kr(buf) * grain_dur_ratio,
 		amp: 1,
 	);
 
@@ -429,6 +431,15 @@ SynthDef(\fft_mul_in_stream__proto, {
 }).add;
 
 )
+
+
+/////////////////////////////////////////
+//
+
+// part 2
+
+           // /  / /= / =/=/     / q/ =   7 9
+//  // / / / //        / / /  / /y/ / 9/0 0- -/ FFFFFFTTTT
 
 (
 SynthDef(\fx_fft_scramble_proto, {
