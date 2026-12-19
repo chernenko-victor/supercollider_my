@@ -23,6 +23,11 @@
 ]);
 )
 
+~gran_contrast_transp1.set(\buf, ~buf_artobjekt1_mono);
+
+~gran_contrast_transp1.set(\buf, ~buf_snow_walk_mono);
+
+
 
 ~gran_contrast_transp1.set(\grain_dur_ratio, 0.05);
 ~gran_contrast_transp1.set(\grain_dur_ratio, 0.1);

@@ -645,6 +645,7 @@ Buffer.readChannel(s, "D:/audio/samples/field/zavtrak_STE-003.wav", channels: [0
 ~fft_scrambler_send1 = Bus.audio(s, 2);
 ~fft_conformal_send1 = Bus.audio(s, 2);
 ~fft_mag_freeze_send1 = Bus.audio(s, 2);
+~fft_randbins_in_send1 = Bus.audio(s, 2);
 )
 
 // ~gran_contrast1 = Synth(\gran_contrast__proto, args: [\buf, ~buf_zavtrak]);
